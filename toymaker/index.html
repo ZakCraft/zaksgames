@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toy Maker 1950</title>
+<meta name="description" content="A 3D toy shop game. Make toys in the back, sell them in the front, and find out what the town falls in love with.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#17766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Toy Maker">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+@font-face{font-family:"Jost";font-weight:500;font-display:swap;src:url(fonts/jost-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-weight:600;font-display:swap;src:url(fonts/jost-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-weight:700;font-display:swap;src:url(fonts/jost-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-weight:800;font-display:swap;src:url(fonts/jost-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Yellowtail";font-weight:400;font-display:swap;src:url(fonts/yellowtail-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Chango";font-weight:400;font-display:swap;src:url(fonts/chango-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Shrikhand";font-weight:400;font-display:swap;src:url(fonts/shrikhand-latin-400-normal.woff2) format("woff2")}
+.steps{margin:0;padding-left:1.4em;display:grid;gap:10px;font-size:18px}#ready{font-weight:600;color:#ffe9a8}
+</style>
+<style>
+:root{color-scheme:light;--red:#cf2f2a;--redd:#98201c;--teal:#17766e;--teald:#0f554f;--butter:#fbd66b;--paper:#fffaf0;--ink:#2b2326;--soft:#6a5a55;--line:#e6d9c3;--script:"Yellowtail","Brush Script MT",cursive}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#24605b;color:var(--ink);font:500 16px/1.4 "Jost","Futura","Century Gothic",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;font-weight:700;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+input{font:inherit;font-size:17px;font-weight:600;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;user-select:text;-webkit-user-select:text}
+.big{background:var(--red);color:#fff;border-radius:12px;padding:12px 20px;font-size:18px;box-shadow:0 4px 0 var(--redd);min-height:48px}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--redd)}
+.big[disabled]{background:#c9bcab;box-shadow:0 4px 0 #a99b88;cursor:default}
+.alt{background:var(--teal);box-shadow:0 4px 0 var(--teald)}.alt:active{box-shadow:0 1px 0 var(--teald)}
+.plain{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);border-radius:12px;padding:11px 16px;min-height:46px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Your toy shop in 3D"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:grid;align-content:end;padding:clamp(18px,5vmin,56px);background:linear-gradient(to top,rgba(18,24,48,.82),rgba(18,24,48,.05) 62%);color:#fff;gap:18px}
+.logo{display:flex;align-items:center;gap:14px;margin:0;font:400 clamp(58px,13vmin,128px)/.95 var(--script);color:#fff3d0;text-shadow:0 3px 0 var(--red),0 6px 0 var(--redd),0 14px 26px rgba(0,0,0,.45)}
+.logo b{flex:none;display:grid;place-items:center;width:1.12em;height:1.12em;font:800 .3em/1 "Jost",sans-serif;color:var(--redd);background:var(--butter);text-shadow:none;transform:rotate(9deg);font-size:clamp(24px,4.6vmin,42px);width:3.3em;height:3.3em;clip-path:polygon(50% 0,59% 14%,75% 7%,77% 23%,93% 25%,86% 41%,100% 50%,86% 59%,93% 75%,77% 77%,75% 93%,59% 86%,50% 100%,41% 86%,25% 93%,23% 77%,7% 75%,14% 59%,0 50%,14% 41%,7% 25%,23% 23%,25% 7%,41% 14%)}
+#title p{margin:0;max-width:34em;font-size:clamp(17px,2.4vmin,21px)}
+#start{display:flex;flex-wrap:wrap;gap:12px;align-items:end;max-width:640px}
+#start label{flex:1 1 240px;font-weight:600}#start input{margin-top:6px;border-color:#fff}
+#wait{font-weight:600}
+</style>
+<section id="title">
+  <h1 class="logo">Toy Maker <b>1950</b></h1>
+  <p>Make toys in the back, sell them in the front, and find out what the town falls in love with.</p>
+  <p id="wait">Unlocking the shop…</p>
+  <form id="start" hidden>
+    <label id="nameBox">What's your shop called?<input id="shopName" maxlength="24" autocomplete="off" placeholder="Main Street Toys"></label>
+    <button class="big" id="go" type="submit">Open up shop</button>
+    <button class="plain" id="again" type="button" hidden>Start a new shop</button>
+    <button class="plain" id="install" type="button" hidden>Put it on this tablet</button>
+  </form>
+  <p id="ready" role="status" hidden></p>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+.look #view{cursor:none}.look #hud button{pointer-events:none}
+#todo,#till,#low,#toasts,#crate{z-index:200}
+#todo{position:absolute;left:14px;top:14px;max-width:min(300px,50vw);background:var(--paper);border-radius:4px;padding:10px 14px 12px;box-shadow:0 5px 14px rgba(30,16,10,.3);transform:rotate(-1deg);font-weight:600;line-height:1.3}
+#todo::before{content:"";position:absolute;left:50%;top:-9px;width:62px;height:18px;margin-left:-31px;background:rgba(251,214,107,.85);transform:rotate(2deg)}
+#todo.hot{background:var(--butter)}
+#till{position:absolute;right:14px;top:14px;display:grid;justify-items:end;gap:8px}
+#cash{background:var(--teal);color:#fff;border-radius:12px;padding:8px 16px 9px;text-align:right;box-shadow:0 4px 0 var(--teald);min-width:132px}
+#cash strong{display:block;font-size:30px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+#cash span{font-size:15px;font-weight:600;white-space:nowrap}
+#talk{background:var(--paper);border-radius:10px;padding:6px 12px 8px;width:172px;font-size:14px;font-weight:600;line-height:1.25}
+#talk i{display:block;height:8px;border-radius:9px;background:var(--line);margin-top:5px;overflow:hidden}#talk i b{display:block;height:100%;background:var(--red);border-radius:9px;transition:width .4s}
+#talk span{display:block}#talkF:not(:empty),#talkR:not(:empty){margin-top:5px;padding-top:4px;border-top:2px solid var(--line)}#talkR{color:var(--red);font-weight:800}
+#tools{display:flex;gap:8px}
+#tools button{width:44px;height:44px;border-radius:12px;background:var(--paper);display:grid;place-items:center;box-shadow:0 3px 0 #cdbd9f}
+#tools svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#aim{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+#aim.on{width:16px;height:16px;margin:-8px;background:none;box-shadow:0 0 0 3px var(--butter),0 0 0 5px rgba(0,0,0,.35)}
+#low{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;justify-items:center;gap:8px;width:min(560px,96vw)}
+#tip{background:rgba(43,35,38,.88);color:#fff;border-radius:10px;padding:7px 14px;font-weight:600;text-align:center;line-height:1.3}#tip small{display:block;font-size:14px;font-weight:500;color:#f3e4c4}
+#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#acts button{background:var(--red);color:#fff;border-radius:12px;padding:9px 16px 10px;min-height:46px;box-shadow:0 4px 0 var(--redd);display:flex;align-items:center;gap:9px;font-size:17px}
+#acts button+button{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #cdbd9f}
+kbd{font:800 14px/1 "Jost",sans-serif;background:rgba(255,255,255,.94);color:var(--ink);border-radius:6px;padding:4px 7px;min-width:24px;text-align:center}
+#acts button+button kbd{background:var(--ink);color:#fff}
+.touch kbd{display:none}
+#crate{position:absolute;right:14px;bottom:18px;background:var(--paper);border-radius:12px;padding:8px 12px;text-align:right;font-weight:700;max-width:200px;box-shadow:0 3px 0 #cdbd9f;line-height:1.25}#crate small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+#stick{position:absolute;left:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:rgba(255,250,240,.28);box-shadow:inset 0 0 0 3px rgba(255,250,240,.6)}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--paper);box-shadow:0 3px 0 #cdbd9f}
+#toasts{position:absolute;left:50%;top:20%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:min(440px,90vw)}
+.toast{background:var(--ink);color:#fff;border-radius:12px;padding:10px 18px;font-weight:600;text-align:center;animation:pop .25s}.toast.hit{background:var(--butter);color:var(--ink);font-size:20px;font-weight:800}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.bub{position:absolute;left:0;top:0;max-width:210px;background:#fff;border-radius:14px;padding:8px 13px;font-weight:600;line-height:1.25;font-size:16px;box-shadow:0 4px 12px rgba(30,16,10,.28);text-align:center;will-change:transform}
+.bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub svg{width:30px;height:30px;display:block;margin:0 auto 3px}.bub.pay{background:var(--butter)}.bub.pay::after{border-top-color:var(--butter)}
+.coin{position:absolute;left:0;top:0;font-size:28px;font-weight:800;color:#fff;text-shadow:0 2px 0 var(--teald),0 0 8px rgba(0,0,0,.5)}
+@media(max-width:620px){#todo{font-size:15px;padding:8px 11px 9px;max-width:46vw}#cash{min-width:0;padding:6px 12px 7px}#cash strong{font-size:24px}#talk{width:140px;font-size:13px}#low{bottom:150px}#crate{bottom:26px;max-width:46vw}#toasts{top:36%}.bub{font-size:15px;max-width:170px}}
+@media(max-height:480px){#talk{display:none}#low{bottom:10px;width:56vw}#todo{font-size:15px}}
+</style>
+<div id="hud" hidden>
+  <div id="bubs"></div>
+  <div id="aim"></div>
+  <div id="todo" role="status"></div>
+  <div id="till">
+    <div id="cash"><strong id="cashN"></strong><span id="cashD"></span></div>
+    <div id="talk"><span id="talkT"></span><i><b id="talkB"></b></i><span id="talkF"></span><span id="talkR"></span></div>
+    <div id="tools">
+      <button id="bBook" aria-label="Toy notebook" title="Toy notebook (N)"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg></button>
+      <button id="bSound" aria-label="Sound on or off" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path id="muted" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+      <button id="bHelp" aria-label="How to play" title="How to play (H)"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 2.2M12 18h.01"/></svg></button>
+    </div>
+  </div>
+  <div id="toasts" role="status"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="low"><div id="tip" hidden></div><div id="acts"></div></div>
+  <button id="crate" hidden></button>
+</div>
+
+<style>
+#bench{position:fixed;right:0;top:0;bottom:0;width:min(410px,44vw);background:var(--paper);display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:-8px 0 30px rgba(30,16,10,.35)}
+#bench header{background:var(--teal);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#bench h2,.card h2{margin:0;font:400 34px/1.05 var(--script)}
+#bench header button{color:#fff;background:var(--teald);border-radius:10px;padding:9px 14px;min-height:42px;white-space:nowrap}
+#mid{padding:14px 18px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:14px;align-content:start}
+#foot{padding:12px 18px 18px;border-top:2px solid var(--line);display:grid;gap:10px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--line);border-radius:12px;padding:4px}
+.tabs button{border-radius:9px;padding:9px 4px;min-height:42px;color:var(--soft)}.tabs [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(60,30,10,.25)}
+.slots{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+.bps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.bps button{background:#fff;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);padding:6px 6px 9px;font-size:15px;line-height:1.2;display:grid;justify-items:center;gap:2px;align-content:start}
+.bps img,.bps .q{width:78px;height:78px;display:grid;place-items:center;font:400 46px/1 var(--script);color:#c9bba2}.bps small{font-weight:500;font-size:14px;color:var(--soft)}
+.bps [aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--red)}.bps .own{background:#fff3c9}
+.bps button[disabled]{background:none;cursor:default;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:#fff;border-radius:999px;box-shadow:inset 0 0 0 2px var(--line);padding:9px 15px;min-height:44px}
+.chips [aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center;font-size:15px;font-weight:600}.bars i{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bars b{display:block;height:100%;background:var(--teal);border-radius:9px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+.step{display:flex;align-items:center;gap:6px}.step button{width:44px;height:44px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-size:24px;line-height:1}.step output{min-width:66px;text-align:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#game{width:100%;height:150px;display:block;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);touch-action:none}
+#hit{min-height:86px;font-size:26px;border-radius:18px;touch-action:none}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.sw button{aspect-ratio:1.25;border-radius:12px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}.sw [aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff,0 0 0 4px var(--ink)}
+.chips .dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:7px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.stars{display:flex;gap:4px;align-items:center;font-weight:700}.stars svg{width:30px;height:30px}
+.fit{margin:0;background:var(--butter);border-radius:10px;padding:8px 12px;font-weight:700}
+.note{margin:0;color:var(--soft);font-weight:500}
+.go2{display:grid;grid-template-columns:auto 1fr;gap:10px}
+@media(max-width:700px),(max-aspect-ratio:1/1){#bench{left:0;top:auto;width:100%;height:56%;border-radius:18px 18px 0 0;overflow:hidden}#bench header{padding:8px 16px}#bench h2{font-size:28px}#mid{padding:12px 16px}#foot{padding:10px 16px 14px}#game{height:120px}#hit{min-height:70px}.bps{grid-template-columns:repeat(3,1fr)}}
+</style>
+<section id="bench" hidden aria-label="Workbench"><header><h2 id="bT"></h2><button id="bX">Step away</button></header><div id="mid"></div><div id="foot"></div></section>
+
+<style>
+#fade{position:fixed;inset:0;background:#120d18;opacity:0;pointer-events:none;transition:opacity .7s}#fade.on{opacity:1}#fade.white{background:#fff}
+#count{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font:800 clamp(110px,30vmin,260px)/1 "Jost",sans-serif;color:#ffe066;text-shadow:0 6px 0 var(--redd),0 0 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;text-align:center;white-space:nowrap}#count.on{animation:tick 1s forwards}#count.last{font:400 clamp(52px,13vmin,130px)/1 var(--script);opacity:1;animation:pop .4s}
+@keyframes tick{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+.screen{border-radius:22px;padding:16px;background:#5a3620;box-shadow:inset 0 0 0 5px #3d2414}.screen canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:16px;background:#1c2422}.screen.movie{background:linear-gradient(90deg,#7c1a1e,#b3262b 12%,#7c1a1e 24%,#b3262b 50%,#7c1a1e 76%,#b3262b 88%,#7c1a1e);box-shadow:inset 0 0 0 5px #f1b93a}.screen.movie canvas{border-radius:4px}
+.list.pick li{grid-template-columns:58px 1fr auto;padding:6px 14px 6px 6px}
+.over{position:fixed;inset:0;background:rgba(30,18,18,.55);display:grid;place-items:center;padding:14px}
+.card{background:var(--paper);border-radius:18px;width:min(560px,100%);max-height:calc(100% - 10px);overflow-y:auto;padding:22px 24px 24px;display:grid;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.card h2{font-size:44px;color:var(--red)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.sum div{background:#fff;border-radius:12px;padding:10px 4px;font-size:15px;font-weight:600;box-shadow:inset 0 0 0 2px var(--line)}.sum strong{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}.list li{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:6px 14px 6px 6px;font-weight:700;line-height:1.25}.list img{width:58px;height:58px}.list small{display:block;font-weight:500;font-size:14px;color:var(--soft)}.list em{font-style:normal;background:var(--butter);border-radius:7px;padding:2px 8px;font-size:14px}
+.news li{grid-template-columns:44px 1fr;padding:10px 14px}.news .ic svg{width:44px;height:44px;display:block}.news small,.shop small{font-size:15px;margin-top:2px}.shop li{grid-template-columns:1fr auto;padding:12px 14px;font-size:18px}.shop .big{padding:9px 14px;font-size:17px;min-height:44px}
+.race{background:#fff;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);padding:12px 14px;display:grid;gap:10px}.rb{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-weight:700}.rb i{height:18px;border-radius:9px;background:var(--line);overflow:hidden}.rb i b{display:block;height:100%;border-radius:9px}
+.card p{margin:0}.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center}.keys kbd{background:var(--ink);color:#fff;padding:7px 10px}
+.end{display:flex;flex-wrap:wrap;gap:10px}.end .big{flex:1 1 200px}
+</style>
+<div id="count" aria-live="polite"></div>
+<div id="fade"></div>
+<div class="over" id="over" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+
+<script>window.addEventListener('error',e=>{const w=document.getElementById('wait');if(w&&!w.hidden)w.textContent='The shop could not open. Try reloading the page.'});</script>
+<script src="lib/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/toys.js"></script>
+<script src="js/art.js"></script>
+<script src="js/parts2.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/upstairs.js"></script>
+<script src="js/town.js"></script>
+<script src="js/people.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/holidays.js"></script>
+<script src="js/rival.js"></script>
+<script src="js/shows.js"></script>
+<script src="js/decades.js"></script>
+<script src="js/places.js"></script>
+<script src="js/game.js"></script>
+<script src="js/tablet.js"></script>
+</body>
+</html>

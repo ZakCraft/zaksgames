@@ -1,0 +1,90 @@
+// The calendar, the weather, and dressing up the shop for holidays.
+// Each shop day jumps ahead about a week, so a whole year goes by in about 52 shop days.
+const dayMs = 864e5, dateOf = (y, m, d) => new Date(y, m, d, 12);
+const oldDate = day => { const d = dateOf(1950, 0, 2); let n = day - 1; while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) n--; } return d; };
+function dateFor(day) { const b = S.base, k = Math.max(0, day - b.day), d = dateOf(b.y, b.m, b.d); d.setDate(d.getDate() + k * 7 + (k % 6)); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return d; }
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return dateOf(y, Math.floor(n / 31) - 1, n % 31 + 1); }
+const HOLS = {
+  val: { name: 'Valentine\'s Day', on: y => dateOf(y, 1, 14), before: 13, colors: ['red', 'pink'], tags: ['cute', 'soft'], parts: { special: 'heart' }, hat: 'hearts', crowd: 3, like: 'cute and soft toys, and anything red or pink', gift: 'Hearts you can put on any toy', lines: ['I need a Valentine for somebody special.', 'Do you have anything with a heart on it?', 'It has to say "I love you!"'], love: 'It\'s the perfect Valentine!' },
+  east: { name: 'Easter', on: easter, before: 14, colors: ['yellow', 'pink', 'purple'], tags: ['soft', 'cute'], parts: { head: 'bunny', body: 'duck' }, hat: 'ears', crowd: 3, like: 'bunnies, ducks, and spring colors', gift: 'A bunny head for your inventions', lines: ['I need something for an Easter basket.', 'Do you have any bunnies?', 'Something springy, please!'], love: 'It\'ll look so cute in the basket!' },
+  july: { name: 'the Fourth of July', on: y => dateOf(y, 6, 4), before: 13, colors: ['red', 'cream', 'blue'], tags: ['loud', 'fast'], parts: { special: 'sparkler', body: 'drum' }, hat: 'party', crowd: 4, like: 'loud toys in red, white, and blue', gift: 'Sparklers you can put on any toy', lines: ['I need something for the parade!', 'Red, white, and blue, please!', 'Got anything that goes BOOM?'], love: 'It\'s perfect for the parade!' },
+  hall: { name: 'Halloween', on: y => dateOf(y, 9, 31), before: 16, colors: ['orange', 'black', 'purple'], tags: ['silly', 'loud'], parts: { head: 'pumpkin' }, hat: 'witch', crowd: 5, like: 'silly and spooky toys in orange, black, and purple', gift: 'A pumpkin head for your inventions', lines: ['Trick or treat! I mean, I want a toy.', 'Do you have anything spooky?', 'Got any pumpkins?'], love: 'Boo! It\'s spooky! I love it!' },
+  xmas: { name: 'Christmas', on: y => dateOf(y, 11, 25), before: 30, colors: ['red', 'green'], tags: ['classic', 'cute'], parts: { head: 'soldier', body: 'soldier' }, hat: 'santa', crowd: 9, like: 'every kind of toy, but most of all old-fashioned ones', gift: 'Nutcracker parts for your inventions', lines: ['I\'m doing my Christmas shopping!', 'I need a present to put under the tree.', 'It\'s for my whole family!'], love: 'Somebody\'s going to have a merry Christmas!' },
+};
+// Which holiday is it almost time for? Gives the holiday and how many days are left.
+function holidayAt(d) { for (const id in HOLS) { const n = Math.round((HOLS[id].on(d.getFullYear()) - d) / dayMs); if (n >= 0 && n <= HOLS[id].before) return { id, left: n, ...HOLS[id] }; } return null; }
+const holidayNow = () => holidayAt(dateFor(S.day));
+function fitsHoliday(spec, h) { if (!h) return false; const c = Object.values(spec.colors || {}), n = c.filter(k => h.colors.includes(k)).length, v = toyTags(spec), part = Object.entries(h.parts).some(([k, p]) => spec[k] === p); return part || n >= 2 && n >= c.length * .6 && h.tags.some(t => v[t] >= 1.8); }
+
+// ---------- weather ----------
+const seasonOf = d => { const m = d.getMonth(), q = d.getDate(); return m === 11 || m < 2 || m === 2 && q < 12 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'fall'; };
+function setSeason(d) {
+  const s = seasonOf(d); if (World.season === s) return; World.season = s; const cold = World.cold = s === 'winter';
+  World.mounds.visible = cold; World.snowM.color.set(cold ? '#f1f6fb' : s === 'fall' ? '#b59a72' : '#8f979d'); const m = World.snow.material; World.snow.visible = s !== 'summer'; m.color.set({ winter: '#ffffff', spring: '#ffc4d6', fall: '#d9782a' }[s] || '#fff'); m.size = { winter: .06, spring: .075, fall: .12 }[s] || .06; World.fall = { winter: 1, spring: .5, fall: .8 }[s] || 1; World.drift = { winter: .15, spring: .5, fall: .7 }[s] || .15; World.snow.geometry.setDrawRange(0, cold ? 700 : s === 'fall' ? 130 : 160);
+  World.alley.map.redraw(); World.roofs.map.redraw();
+}
+World.fall = 1; World.drift = .15;
+
+// ---------- decorations ----------
+const DECOR = {};
+function decorate(id) {
+  if (World.holiday === (id || '')) return; World.holiday = id || ''; for (const k in DECOR) DECOR[k].g.visible = false; for (const k in DECOR) DECOR[k].door.visible = false; if (!id) return;
+  if (!DECOR[id]) { const g = new THREE.Group(), door = new THREE.Group(); scene.add(g); World.door.add(door); door.position.set(.55, 1.93, 0); inGroup(g, () => buildDecor(id, door)); DECOR[id] = { g, door }; } DECOR[id].g.visible = DECOR[id].door.visible = true;
+}
+function buildDecor(id, door) {
+  const K = kit(), { B, R, C, S, g } = K, red = paint('#d6302b'), pink = paint('#f28bad'), white = paint('#fffaf0'), green = paint('#2f7d3a'), dg = paint('#215c2b'), gold = GOLD, blue = paint('#2f74cf'), orange = paint('#ee7a1f'), black = paint('#2b2930'), purple = paint('#7a4bab'), yellow = paint('#f9c62f');
+  const glow = c => new THREE.MeshBasicMaterial({ color: c }), add = (geo, m, x, y, z, rx, ry, rz, to = g) => { const o = mesh(geo, m, x, y, z, rx, ry, rz); o.castShadow = false; to.add(o); return o; };
+  // one thing to hang, made over and over
+  const heart = extrudeG('dheart', heartShape(.13), .02, .012), flag = extrudeG('dflag', s => { s.moveTo(-.12, 0); s.lineTo(.12, 0); s.lineTo(0, -.27); }, .01, .003), bat = extrudeG('dbat', s => { s.moveTo(0, .05); s.lineTo(.04, .1); s.lineTo(.06, .04); s.quadraticCurveTo(.16, .14, .27, .07); s.quadraticCurveTo(.22, .02, .2, -.04); s.quadraticCurveTo(.13, 0, .1, -.06); s.quadraticCurveTo(.04, -.02, 0, -.1); s.quadraticCurveTo(-.04, -.02, -.1, -.06); s.quadraticCurveTo(-.13, 0, -.2, -.04); s.quadraticCurveTo(-.22, .02, -.27, .07); s.quadraticCurveTo(-.16, .14, -.06, .04); s.lineTo(-.04, .1); }, .012, .003), bulbs = ['#ff4438', '#ffd23e', '#49b8ff', '#5fe06a', '#ff8ad0'].map(glow);
+  const pumpkin = (x, y, z, r, ry = 0, to = g) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; const o = add(ballG(.62, 14), orange, x + Math.sin(a) * r * .46, y + r * .8, z + Math.cos(a) * r * .46, 0, 0, 0, to); o.scale.set(r * .92, r * 1.25, r * .92); } add(cylG(.07, .12, .3, 8), dg, x, y + r * 1.62, z, .1, 0, .15, to).scale.setScalar(r); const f = GLOW, q = (dx, dy, geo, k) => { const o = add(geo, f, x + Math.sin(ry) * r * .98 + Math.cos(ry) * dx * r, y + dy * r, z + Math.cos(ry) * r * .98 - Math.sin(ry) * dx * r, 0, ry, 0, to); o.scale.setScalar(r * k); }; const tri = extrudeG('ptri', s => { s.moveTo(-.055, -.04); s.lineTo(.055, -.04); s.lineTo(0, .06); }, .03, .002), grin = extrudeG('pgrin', s => { s.moveTo(-.16, .05); s.quadraticCurveTo(0, -.06, .16, .05); s.quadraticCurveTo(.1, -.09, .04, -.09); s.lineTo(.03, -.05); s.lineTo(-.03, -.055); s.lineTo(-.04, -.09); s.quadraticCurveTo(-.1, -.09, -.16, .05); }, .03, .002); q(-.34, 1.05, tri, 3); q(.34, 1.05, tri, 3); q(0, .55, grin, 3); };
+  const tree = (x, y, z, h, to = g) => { add(cylG(.06, .08, .2, 10), paint('#6b4526'), x, y + h * .06, z, 0, 0, 0, to).scale.setScalar(h); for (let i = 0; i < 4; i++) add(coneG(.36 - i * .075, .34, 18), i % 2 ? green : dg, x, y + h * (.28 + i * .19), z, 0, 0, 0, to).scale.setScalar(h); for (let i = 0; i < 26; i++) { const u = i / 26, a = i * 2.4, r = (.33 - u * .28) * h; add(ballG(.03, 8), i % 4 ? bulbs[i % 5] : gold, x + Math.cos(a) * r, y + h * (.2 + u * .72), z + Math.sin(a) * r, 0, 0, 0, to).scale.setScalar(Math.max(.6, h)); } add(extrudeG('tstar', starShape(.09), .02, .006), glow('#ffe066'), x, y + h * 1.08, z, 0, 0, 0, to).scale.setScalar(h); };
+  const hang = { val: (x, y, z, ry, i) => add(heart, i % 2 ? red : pink, x, y - .12, z, 0, ry), east: (x, y, z, ry, i) => { const o = add(ballG(.1, 16), [pink, yellow, blue, paint('#9fdc8c'), purple][i % 5], x, y - .13, z); o.scale.y = 1.35; const q = add(torusG(.099, .012), white, x, y - .13, z, Math.PI / 2); return q; }, july: (x, y, z, ry, i) => add(flag, [red, white, blue][i % 3], x, y, z, 0, ry), hall: (x, y, z, ry, i) => i % 3 ? add(bat, black, x, y - .1, z, 0, ry) : (() => { const o = add(ballG(.1, 14), orange, x, y - .12, z); o.scale.set(1.15, .95, 1.15); add(cylG(.015, .02, .06, 6), dg, x, y - .01, z); })(), xmas: (x, y, z, ry, i) => add(ballG(.05, 10), bulbs[i % 5], x, y - .06, z).scale.set(1, 1.5, 1) }[id];
+  const string = (x0, z0, x1, z1, y, sag, n, ry = 0) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, yy = y - Math.sin(t * Math.PI) * sag; pts.push(V3(lerp(x0, x1, t), yy, lerp(z0, z1, t))); } add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, .007, 4), id === 'xmas' ? dg : white, 0, 0, 0); for (let i = 0; i < n; i++) { const t = (i + .5) / n; hang(lerp(x0, x1, t), y - Math.sin(t * Math.PI) * sag, lerp(z0, z1, t), ry, i); } };
+  // strings across both floors and the front of the shop
+  for (const z of [3.55, 6.45]) { string(-4.5, z, 0, z, 3.12, .3, 12); string(0, z, 4.5, z, 3.12, .3, 12); } for (const z of [3.4, 6]) { string(-4.9, z, 0, z, 6.35, .35, 12); string(0, z, 4.9, z, 6.35, .35, 12); }
+  string(-3.4, 8.5, 3.4, 8.5, 4.42, .0, 22); for (const s of [-1, 1]) string(s * 1, 8.42, s * 4.85, 8.42, 2.42, .12, 11); for (const x of [-6.6, 6.6]) for (let i = 0; i < 4; i++) { const a = i * 1.571; hang(x + Math.cos(a) * .16, 3.05, 10.8 + Math.sin(a) * .16, a, i); }
+  // garlands along the shelf tops
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) hang(s * 4.43, 2.25, 3 + i * .4, Math.PI / 2, i);
+  // what stands by the door, on the counter, and in the middle of the round table
+  const T = [0, .83, 4.9], Q = [-2.05, 1.025, 1.82], stand = [[-1.12, 8.72], [1.12, 8.72]];
+  if (id === 'val') {
+    for (const [x, z] of stand) { C(.2, .15, .3, red, x, .15, z); C(.025, .025, .5, dg, x, .5, z); add(extrudeG('bigh', heartShape(.32), .16, .06), pink, x, 1, z); add(extrudeG('bigh2', heartShape(.2), .18, .06), red, x, 1.02, z + .02); }
+    C(.02, .02, .3, gold, T[0], T[1] + .15, T[2]); add(extrudeG('bigh', heartShape(.32), .16, .06), red, T[0], T[1] + .52, T[2]).scale.setScalar(.75); R(.42, .09, .36, .04, red, Q[0], Q[1] + .045, Q[2]); add(extrudeG('candy', heartShape(.17), .05, .02), pink, Q[0], Q[1] + .12, Q[2], -Math.PI / 2); for (let i = 0; i < 5; i++) S(.025, paint('#5a2f1e'), Q[0] - .09 + (i % 3) * .09, Q[1] + .165, Q[2] - .03 + (i >> 1) * .05);
+    add(extrudeG('dorh', heartShape(.17), .05, .02), red, 0, 0, .06, 0, 0, 0, door); add(extrudeG('dorh', heartShape(.17), .05, .02), red, 0, 0, -.06, 0, 0, 0, door);
+  }
+  if (id === 'east') {
+    for (const [x, z] of stand) { C(.24, .18, .34, paint('#c9763f'), x, .17, z); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .05 + (i % 3) * .06, h = .5 + (i % 4) * .08; C(.01, .01, h, green, x + Math.cos(a) * r, .3 + h / 2, z + Math.sin(a) * r); const o = S(.06, [pink, yellow, red, purple][i % 4], x + Math.cos(a) * r, .32 + h, z + Math.sin(a) * r); o.scale.set(.9, 1.35, .9); } }
+    const eg = add(ballG(.2, 26), pink, T[0], T[1] + .32, T[2]); eg.scale.set(1, 1.35, 1); for (const [y, c] of [[-.1, yellow], [0, white], [.1, blue]]) add(torusG(.2 * Math.sqrt(1 - (y / .27) ** 2) + .002, .015), c, T[0], T[1] + .32 + y, T[2], Math.PI / 2); C(.12, .14, .07, white, T[0], T[1] + .035, T[2]);
+    C(.2, .15, .16, paint('#c99a5b'), Q[0], Q[1] + .08, Q[2]); add(torusG(.18, .018, Math.PI), paint('#c99a5b'), Q[0], Q[1] + .15, Q[2]); for (let i = 0; i < 7; i++) { const a = i * .9; S(.055, [pink, yellow, blue, purple][i % 4], Q[0] + Math.cos(a) * .1, Q[1] + .18, Q[2] + Math.sin(a) * .1, 1, 1.3, 1); }
+    for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; add(ballG(.045, 10), [pink, yellow, white, purple][i % 4], Math.cos(a) * .15, Math.sin(a) * .15, s * .06, 0, 0, 0, door); }
+  }
+  if (id === 'july') {
+    for (const [x, z] of stand) { C(.22, .2, .42, paint('#8a5530'), x, .21, z); for (const y of [.1, .32]) C(.225, .225, .03, CHROME, x, y, z); for (let i = 0; i < 5; i++) { const a = i * 1.257, dx = Math.cos(a) * .1, dz = Math.sin(a) * .1; C(.008, .008, .6, gold, x + dx * 1.4, .68, z + dz * 1.4, dz * 1.2, 0, -dx * 1.2); for (let k = 0; k < 4; k++) B(.24, .035, .008, k % 2 ? white : red, x + dx * 2 + .12, .95 - k * .035, z + dz * 2); B(.1, .07, .01, blue, x + dx * 2 + .05, .932, z + dz * 2); } }
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, t = i / 14; rod(K, V3(T[0], T[1] + .1, T[2]), V3(T[0] + Math.cos(a) * .22 * (1 - t * .5), T[1] + .35 + t * .3, T[2] + Math.sin(a) * .22 * (1 - t * .5)), .006, [red, white, blue][i % 3]); add(extrudeG('jst', starShape(.05), .012, .003), [red, white, blue][i % 3], T[0] + Math.cos(a) * .22 * (1 - t * .5), T[1] + .35 + t * .3, T[2] + Math.sin(a) * .22 * (1 - t * .5), 0, -a); } C(.08, .1, .14, blue, T[0], T[1] + .07, T[2]);
+    for (let i = 0; i < 5; i++) for (const [r, c, z] of [[.3, red, 2.135], [.22, white, 2.14], [.13, blue, 2.145]]) add(cached('fan' + r, () => new THREE.CircleGeometry(r, 20, Math.PI, Math.PI)), c, -3 + i * .75, .95, z);
+    for (const s of [-1, 1]) for (const [r, c, z] of [[.17, red, .045], [.125, white, .05], [.08, blue, .055]]) add(cylG(r, r, .012, 24), c, 0, 0, s * z, Math.PI / 2, 0, 0, door);
+  }
+  if (id === 'hall') {
+    for (const [x, z] of stand) { pumpkin(x, 0, z, .27); pumpkin(x + (x > 0 ? .42 : -.42), 0, z - .08, .19, x > 0 ? -.2 : .2); pumpkin(x, .44, z - .02, .17, x > 0 ? -.2 : .2); }
+    pumpkin(T[0], T[1], T[2], .2); pumpkin(Q[0], Q[1], Q[2], .15);
+    for (const [x, y, z, s] of [[-4.95, 3.15, .2, 1], [4.95, 3.15, 7.9, -1]]) { for (let i = 0; i < 5; i++) { const a = i / 4 * Math.PI / 2; rod(K, V3(x, y, z), V3(x + s * Math.cos(a) * .9, y - Math.sin(a) * .1 - .02, z + s * Math.sin(a) * .9), .004, white); } } S(.05, black, -4.3, 2.75, .75); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; rod(K, V3(-4.3, 2.75, .75), V3(-4.3 + Math.cos(a) * .13, 2.72, .75 + Math.sin(a) * .13), .006, black); } C(.002, .002, .45, white, -4.3, 2.98, .75);
+    for (const s of [-1, 1]) add(bat, black, 0, 0, s * .06, 0, 0, 0, door).scale.setScalar(.9);
+  }
+  if (id === 'xmas') {
+    for (const [x, z] of stand) { C(.2, .16, .26, red, x, .13, z); tree(x, .2, z, 1.35); } tree(T[0], T[1], T[2], .72); tree(Q[0], Q[1], Q[2], .5);
+    const gar = (a, b) => { const n = Math.ceil(a.distanceTo(b) / .16); for (let i = 0; i < n; i++) { const p = V3().lerpVectors(a, b, (i + .5) / n); add(ballG(.09, 8), i % 2 ? green : dg, p.x, p.y, p.z).scale.set(1, .8, 1); if (i % 3 === 0) add(ballG(.032, 8), i % 6 ? red : gold, p.x, p.y - .03, p.z + .08); } }; gar(V3(-3.4, .93, 2.16), V3(.4, .93, 2.16)); gar(V3(-4.95, 4.28, 8.42), V3(-3.55, 4.28, 8.42)); gar(V3(3.55, 4.28, 8.42), V3(4.95, 4.28, 8.42)); gar(V3(3.08, .98, 2.6), V3(3.08, 2.64, .8));
+    for (const s of [-1, 1]) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; add(ballG(.055, 8), i % 2 ? green : dg, Math.cos(a) * .15, Math.sin(a) * .15, s * .06, 0, 0, 0, door); if (i % 3 === 0) add(ballG(.024, 8), red, Math.cos(a) * .15, Math.sin(a) * .15, s * .11, 0, 0, 0, door); } add(extrudeG('bow', q => { q.moveTo(0, .03); q.lineTo(.17, .1); q.lineTo(.17, -.1); q.lineTo(0, -.03); q.lineTo(-.17, -.1); q.lineTo(-.17, .1); }, .04), red, 0, -.15, s * .1, 0, 0, 0, door).scale.setScalar(.7); }
+    // presents under the little tree by the door
+    for (const [x, z, w, c, d] of [[-1.55, 8.75, .26, blue, gold], [-1.32, 8.95, .18, red, white], [1.52, 8.78, .24, green, red], [1.36, 9, .16, yellow, red]]) { B(w, w * .8, w, c, x, w * .4, z); B(w * .16, w * .81, w * 1.01, d, x, w * .4, z); B(w * 1.01, w * .81, w * .16, d, x, w * .4, z); }
+  }
+  K.done(); const db = bake(door); door.clear(); door.add(db);
+}
+
+// Fireworks over the rooftops on Fourth of July evenings
+const BOOMS = [];
+function fireworks(dt) {
+  const on = !G.place && (World.boomOn || World.holiday === 'july' && World.tod > .72); World.boomT = (World.boomT || 0) - dt;
+  if (on && World.boomT < 0) { World.boomT = World.boomOn ? rnd(.3, .9) : rnd(.5, 1.5); let b = BOOMS.find(q => q.life <= 0); if (!b && BOOMS.length < 5) { const n = 90, gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); b = { n, v: [], p: new THREE.Points(gm, new THREE.PointsMaterial({ size: .3, transparent: true, depthWrite: false, map: World.snow.material.map, fog: false, blending: THREE.AdditiveBlending })) }; b.p.frustumCulled = false; scene.add(b.p); BOOMS.push(b); }
+    if (b) { b.life = 2.1; b.p.material.color.set(pick(['#ff5a4a', '#fff2c8', '#6ab8ff', '#ffd23e', '#ff8ad0', '#7dff8a'])); const c = V3(rnd(-11, 11), World.boomZ ? rnd(10.5, 14.5) : rnd(9.5, 14), World.boomZ ? World.boomZ + rnd(-2, 2) : rnd(24, 28)), a = b.p.geometry.attributes.position; b.v = []; for (let i = 0; i < b.n; i++) { a.setXYZ(i, c.x, c.y, c.z); const y = 1 - 2 * (i + .5) / b.n, r = Math.sqrt(1 - y * y), t = i * 2.4; b.v.push(V3(Math.cos(t) * r, y, Math.sin(t) * r).multiplyScalar(rnd(3.6, 4.4))); } a.needsUpdate = true; Sfx.boom(); } }
+  for (const b of BOOMS) if (b.life > 0) { b.life -= dt; const a = b.p.geometry.attributes.position; for (let i = 0; i < b.n; i++) { const v = b.v[i]; v.multiplyScalar(1 - dt * 1.5); v.y -= dt * 1.1; a.setXYZ(i, a.getX(i) + v.x * dt, a.getY(i) + v.y * dt, a.getZ(i) + v.z * dt); } a.needsUpdate = true; b.p.material.opacity = clamp(b.life / 1.3, 0, 1); b.p.visible = b.life > 0; }
+}
