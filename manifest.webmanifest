@@ -8,8 +8,8 @@
   "scope": "/index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#b8e8fb",
-  "theme_color": "#6ec6f5",
+  "background_color": "#0a1233",
+  "theme_color": "#0a1233",
   "categories": ["games", "kids"],
   "icons": [
     { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" },

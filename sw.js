@@ -1,10 +1,10 @@
 // Lets the Zak's Games home page open without the internet.
 // Online, the newest home page is always used, so new games show up by themselves.
 // Games in folders (like /toymaker/) look after themselves: this file leaves them alone.
-const CACHE = 'zakshome-1';
+const CACHE = 'zakshome-2';
 const HOME = '/index.html';
-const FILES = [HOME, '/manifest.webmanifest', '/zakphoto.jpeg', '/app/app.js', '/app/icon-192.png', '/app/icon-512.png', '/app/apple-touch-icon.png'];
-const HELPERS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
+const FILES = [HOME, '/manifest.webmanifest', '/zakphoto.jpeg', '/app/app.js', '/fonts/titan-one.woff2', '/fonts/baloo-2.woff2', '/app/icon-192.png', '/app/icon-512.png', '/app/apple-touch-icon.png'];
+const HELPERS = ['cdnjs.cloudflare.com'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

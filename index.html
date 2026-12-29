@@ -11,54 +11,73 @@
   <!-- App: icon and name for tablets and phones -->
   <link rel="manifest" href="/manifest.webmanifest"/>
   <link rel="apple-touch-icon" href="/app/apple-touch-icon.png"/>
-  <meta name="theme-color" content="#6ec6f5"/>
+  <meta name="theme-color" content="#0a1233"/>
   <meta name="apple-mobile-web-app-title" content="Zak's Games"/>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Fonts live on this site -->
+  <link rel="preload" href="/fonts/titan-one.woff2" as="font" type="font/woff2" crossorigin/>
 
   <!-- Chart.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
   <style>
+    @font-face { font-family: 'Titan One'; src: url(/fonts/titan-one.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: 'Baloo 2'; src: url(/fonts/baloo-2.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+
     :root {
-      --sky:    #6EC6F5;
-      --grass:  #5DBB63;
-      --sun:    #FFD93D;
-      --coral:  #FF6B6B;
-      --purple: #A29BFE;
-      --mint:   #81ECEC;
-      --dark:   #2D3436;
-      --card-bg: rgba(255,255,255,0.92);
-      --shadow: 0 8px 32px rgba(45,52,54,0.13);
+      --night:  #0a1233;
+      --deep:   #101d4d;
+      --card:   #182a66;
+      --line:   #2c4390;
+      --text:   #ffffff;
+      --soft:   #cbd8fb;
+      --ink:    #0a1233;
+      --sun:    #ffd23f;
+      --orange: #ff9130;
+      --coral:  #ff6178;
+      --mint:   #3fe0a0;
+      --sky:    #4fcbff;
+      --big:  'Titan One', 'Arial Rounded MT Bold', sans-serif;
+      --body: 'Baloo 2', 'Trebuchet MS', sans-serif;
+      --boing: cubic-bezier(.34, 1.7, .5, 1);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; background: var(--night); }
 
     body {
-      font-family: 'Nunito', sans-serif;
-      background: linear-gradient(160deg, #b8e8fb 0%, #d4f5d4 50%, #ffe8a0 100%);
+      font-family: var(--body);
+      font-size: 1.05rem;
+      background: linear-gradient(180deg, #0a1233 0%, #12235f 45%, #0d3a55 100%);
       min-height: 100vh;
       overflow-x: hidden;
-      color: var(--dark);
+      color: var(--text);
     }
+    :focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
 
-    /* ── FLOATING STARS ── */
+    /* ── NIGHT SKY: twinkling stars and floating game pieces ── */
     .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
     .star {
       position: absolute;
       border-radius: 50%;
       background: #fff;
-      opacity: 0.6;
       animation: twinkle 3s infinite ease-in-out;
     }
     @keyframes twinkle {
-      0%,100% { transform: scale(1); opacity: 0.5; }
-      50%      { transform: scale(1.7); opacity: 1; }
+      0%,100% { transform: scale(.6); opacity: .3; }
+      50%     { transform: scale(1.4); opacity: 1; }
+    }
+    .piece {
+      position: absolute;
+      top: 100%;
+      opacity: .3;
+      animation: rise linear infinite;
+    }
+    .piece svg { display: block; width: 100%; height: 100%; }
+    @keyframes rise {
+      from { transform: translateY(0) rotate(0); }
+      to   { transform: translateY(calc(-100vh - 140px)) rotate(var(--spin)); }
     }
 
     /* ── HEADER ── */
@@ -66,190 +85,217 @@
       position: relative;
       z-index: 10;
       text-align: center;
-      padding: 2.5rem 1rem 1.5rem;
+      padding: 2.6rem 1rem 0;
+      overflow: hidden;
     }
     .logo {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(2.8rem, 8vw, 5.5rem);
-      background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.18));
-      animation: float 4s ease-in-out infinite;
+      font-family: var(--big);
+      font-weight: 400;
+      font-size: clamp(2.7rem, 10.5vw, 6.6rem);
+      line-height: 1.1;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    @keyframes float {
-      0%,100% { transform: translateY(0); }
-      50%      { transform: translateY(-10px); }
+    .logo span {
+      display: inline-block;
+      color: var(--c);
+      text-shadow: 0 .035em 0 #fff, 0 .1em 0 #050a20;
+      animation: bounce 2.6s ease-in-out infinite;
+      animation-delay: calc(var(--i) * .11s);
+    }
+    .logo .word { white-space: nowrap; text-shadow: none; animation: none; }
+    .logo .pad { text-shadow: none; animation: wiggle 2.2s ease-in-out infinite; }
+    @keyframes bounce {
+      0%, 45%, 100% { transform: translateY(0) scale(1); }
+      15%           { transform: translateY(-.17em) scale(.96, 1.06); }
+      30%           { transform: translateY(0) scale(1.06, .93); }
     }
     .tagline {
-      margin-top: .4rem;
-      font-size: 1.15rem;
+      margin-top: .6rem;
+      font-size: clamp(1.1rem, 3.4vw, 1.4rem);
       font-weight: 700;
-      color: #fff;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.2);
-      letter-spacing: .04em;
+      line-height: 1.35;
+      color: var(--soft);
     }
 
-    /* ── GET THE APP ── */
-    .get-app, .app-steps button {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.1rem;
-      color: var(--dark);
-      background: var(--sun);
-      border: 3px solid #fff;
-      border-radius: 30px;
-      padding: .55rem 1.4rem;
-      cursor: pointer;
-      box-shadow: var(--shadow);
-      transition: transform .2s;
+    /* ── PARADE: stars of the games walking by ── */
+    .parade {
+      position: relative;
+      height: 128px;
+      margin: 1.2rem -1rem 0;
     }
-    .get-app { margin-top: 1.1rem; }
-    .get-app:hover, .app-steps button:hover { transform: translateY(-2px); }
+    .parade .hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; display: block; }
+    .parade .ground {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
+      background: repeating-linear-gradient(90deg, #2fc78b 0 40px, #3fe0a0 40px 80px);
+      border-top: 5px solid #a9ffd9;
+      animation: ground 2s linear infinite;
+      width: calc(100% + 80px);
+    }
+    @keyframes ground { to { transform: translateX(-80px); } }
+    .walker {
+      position: absolute;
+      bottom: 24px;
+      left: 100%;
+      font-size: 2.6rem;
+      line-height: 1;
+      animation: walk 24s linear infinite;
+      animation-delay: calc(var(--i) * -3s);
+    }
+    .walker b { display: block; font-weight: 400; animation: hop .7s ease-in-out infinite; animation-delay: calc(var(--i) * -.23s); transform-origin: 50% 100%; }
+    @keyframes walk { to { transform: translateX(calc(-100vw - 140px)); } }
+    @keyframes hop {
+      0%, 100% { transform: translateY(0) scale(1.1, .88) rotate(0); }
+      50%      { transform: translateY(-20px) scale(.96, 1.06) rotate(-7deg); }
+    }
+
+    /* ── CHUNKY BUTTONS ── */
+    .get-app, .app-steps button, .card-cta, .donate-btn {
+      font-family: var(--big);
+      font-weight: 400;
+      color: var(--ink);
+      background: var(--sun);
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 0 #c27a00;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform .15s, box-shadow .15s, background .15s;
+    }
+    .get-app, .app-steps button { font-size: 1.15rem; padding: .65rem 1.4rem; }
+    .get-app { margin-top: 1.1rem; animation: nudge 4s ease-in-out infinite; }
+    @keyframes nudge {
+      0%, 80%, 100% { transform: rotate(0); }
+      84%, 92% { transform: rotate(-3deg) scale(1.05); }
+      88%, 96% { transform: rotate(3deg) scale(1.05); }
+    }
+    .get-app:hover, .app-steps button:hover, .donate-btn:hover, .game-card:hover .card-cta { background: #ffe27a; }
+    .get-app:active, .app-steps button:active, .donate-btn:active, .game-card:active .card-cta {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #c27a00;
+    }
     .app-steps {
       margin: auto;
       max-width: min(420px, 90vw);
       padding: 1.6rem;
-      border: none;
+      border: 4px solid var(--sky);
       border-radius: 24px;
-      color: var(--dark);
+      background: var(--card);
+      color: var(--text);
       text-align: center;
-      box-shadow: var(--shadow);
     }
-    .app-steps::backdrop { background: rgba(45,52,54,.5); }
-    .app-steps h2 { font-family: 'Fredoka One', cursive; font-weight: 400; }
-    .app-steps ol { text-align: left; margin: 1rem 0 1.3rem 1.4rem; line-height: 1.6; }
+    .app-steps[open] { animation: popIn .45s var(--boing); }
+    .app-steps::backdrop { background: rgba(5,10,32,.75); }
+    .app-steps h2 { font-family: var(--big); font-weight: 400; line-height: 1.2; }
+    .app-steps ol { text-align: left; margin: 1rem 0 1.3rem 1.4rem; line-height: 1.5; font-size: 1.1rem; }
     .app-steps li { margin-bottom: .4rem; }
 
     /* ── NAV ── */
     nav {
       display: flex;
       justify-content: center;
-      gap: .8rem;
+      gap: .7rem;
       flex-wrap: wrap;
       padding: .8rem 1rem;
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255,255,255,0.55);
-      backdrop-filter: blur(12px);
-      border-bottom: 2px solid rgba(255,255,255,0.7);
+      background: var(--night);
+      border-bottom: 4px solid var(--line);
     }
     nav a {
-      font-family: 'Fredoka One', cursive;
+      font-family: var(--big);
       font-size: 1rem;
-      color: var(--dark);
+      color: var(--text);
       text-decoration: none;
-      padding: .35rem .9rem;
-      border-radius: 30px;
-      background: rgba(255,255,255,0.7);
-      border: 2px solid transparent;
-      transition: all .2s;
+      padding: .5rem 1rem;
+      border-radius: 14px;
+      background: var(--card);
+      transition: transform .25s var(--boing), background .15s, color .15s;
     }
-    nav a:hover {
-      background: var(--sun);
-      border-color: var(--coral);
-      transform: translateY(-2px);
-    }
+    nav a:hover { background: var(--sun); color: var(--ink); transform: translateY(-3px) rotate(-2deg); }
 
     /* ── MAIN WRAPPER ── */
     main {
       position: relative;
       z-index: 5;
-      max-width: 1100px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 1.5rem 1.2rem 4rem;
+      padding: 1rem 1.2rem 4rem;
     }
 
     /* ── SECTION TITLES ── */
     .section-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-family: var(--big);
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      line-height: 1.15;
       text-align: center;
-      margin: 3rem 0 1.5rem;
-      position: relative;
+      margin: 3.4rem 0 1.6rem;
+      scroll-margin-top: 90px;
     }
-    .section-title span {
-      background: linear-gradient(90deg, var(--coral), var(--purple));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .section-title::after {
-      content: '';
-      display: block;
-      width: 80px;
-      height: 4px;
-      border-radius: 4px;
-      background: linear-gradient(90deg, var(--coral), var(--sun));
-      margin: .5rem auto 0;
-    }
+    .section-title span { display: inline-block; color: var(--sun); text-shadow: 0 .09em 0 #050a20; }
+    #about span { color: var(--sky); }
+    #stats span { color: var(--mint); }
+    #donate span { color: var(--coral); }
 
     /* ── BIO CARD ── */
     .bio-card {
-      background: var(--card-bg);
+      background: var(--card);
       border-radius: 28px;
-      box-shadow: var(--shadow);
       padding: 2rem;
       display: flex;
       gap: 2rem;
-      align-items: flex-start;
+      align-items: center;
       flex-wrap: wrap;
-      border: 3px solid rgba(255,255,255,0.9);
-      position: relative;
-      overflow: hidden;
-    }
-    .bio-card::before {
-      content: '';
-      position: absolute;
-      top: -40px; right: -40px;
-      width: 160px; height: 160px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ffd93d55, #ff6b6b33);
-      pointer-events: none;
+      border: 4px solid var(--sky);
     }
     .bio-photo {
       flex: 0 0 auto;
-      width: clamp(160px, 30%, 220px);
+      width: clamp(180px, 32%, 280px);
+      animation: sway 5s ease-in-out infinite;
+    }
+    @keyframes sway {
+      0%,100% { transform: rotate(-3deg); }
+      50%     { transform: rotate(2deg) translateY(-6px); }
     }
     .bio-photo img {
       width: 100%;
       border-radius: 20px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.18);
-      border: 4px solid var(--sun);
+      border: 6px solid var(--sun);
       display: block;
     }
-    .bio-text { flex: 1 1 260px; }
+    .bio-text { flex: 1 1 280px; }
     .bio-text h2 {
-      font-family: 'Fredoka One', cursive;
-      font-size: 2rem;
-      color: var(--coral);
+      font-family: var(--big);
+      font-weight: 400;
+      font-size: 2.2rem;
+      line-height: 1.2;
+      color: var(--sun);
       margin-bottom: .6rem;
     }
     .bio-text p {
-      font-size: 1.05rem;
-      line-height: 1.75;
-      color: #444;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: var(--soft);
       margin-bottom: .8rem;
     }
-    .bio-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: .5rem;
-      margin-top: .8rem;
-    }
+    .bio-text strong { color: #fff; }
+    .bio-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
     .badge {
-      background: linear-gradient(135deg, var(--sun), var(--coral));
-      color: #fff;
-      font-weight: 700;
-      font-size: .88rem;
-      padding: .3rem .8rem;
-      border-radius: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,.1);
+      background: var(--orange);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: .98rem;
+      line-height: 1.3;
+      padding: .35rem .8rem;
+      border-radius: 12px;
+      transition: transform .3s var(--boing);
     }
-    .badge.blue   { background: linear-gradient(135deg, var(--sky), var(--purple)); }
-    .badge.green  { background: linear-gradient(135deg, var(--grass), var(--mint)); }
-    .badge.purple { background: linear-gradient(135deg, var(--purple), var(--coral)); }
+    .badge:hover { transform: scale(1.12) rotate(-3deg); }
+    .badge.blue   { background: var(--sky); }
+    .badge.green  { background: var(--mint); }
+    .badge.purple { background: var(--coral); }
 
     /* ── GAMES GRID ── */
     .games-grid {
@@ -259,117 +305,102 @@
       margin-top: 1rem;
     }
     .game-card {
-      background: var(--card-bg);
+      --c: var(--sun);
+      background: var(--card);
       border-radius: 24px;
-      box-shadow: var(--shadow);
-      border: 3px solid rgba(255,255,255,0.85);
+      border: 4px solid var(--c);
       overflow: hidden;
       cursor: pointer;
-      transition: transform .25s, box-shadow .25s;
+      transition: transform .35s var(--boing), box-shadow .25s;
       text-decoration: none;
       color: inherit;
       display: flex;
       flex-direction: column;
-      position: relative;
+      -webkit-tap-highlight-color: transparent;
     }
-    .game-card:hover {
-      transform: translateY(-8px) rotate(-1deg);
-      box-shadow: 0 20px 48px rgba(0,0,0,0.18);
-    }
-    .game-card:hover .card-arrow { opacity: 1; transform: translateX(0); }
+    .game-card:nth-child(5n+2) { --c: var(--mint); }
+    .game-card:nth-child(5n+3) { --c: var(--coral); }
+    .game-card:nth-child(5n+4) { --c: var(--sky); }
+    .game-card:nth-child(5n)   { --c: var(--orange); }
+    .game-card:hover { transform: translateY(-10px) rotate(-1.5deg) scale(1.02); box-shadow: 0 10px 0 var(--c); }
+    .game-card:nth-child(even):hover { transform: translateY(-10px) rotate(1.5deg) scale(1.02); }
+
+    /* Cards and boxes pop in as you scroll */
+    .wait { opacity: 0; transform: translateY(60px) scale(.85); }
+    .pop  { animation: popUp .6s var(--boing) backwards; animation-delay: calc(var(--d, 0) * 90ms); }
+    @keyframes popUp { from { opacity: 0; transform: translateY(60px) scale(.85); } }
 
     .card-banner {
-      height: 130px;
+      height: 140px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 4rem;
-      position: relative;
+      font-size: 4.2rem;
       overflow: hidden;
     }
-    .card-banner::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: inherit;
-      filter: blur(20px) saturate(1.4);
-      opacity: .25;
-      z-index: 0;
-    }
-    .card-banner-emoji { position: relative; z-index: 1; animation: wiggle 3s ease-in-out infinite; }
+    .card-banner-emoji { animation: wiggle 3s ease-in-out infinite; filter: drop-shadow(0 5px 0 rgba(5,10,32,.35)); }
+    .game-card:nth-child(3n+2) .card-banner-emoji { animation-delay: -1s; }
+    .game-card:nth-child(3n)   .card-banner-emoji { animation-delay: -2s; }
+    .game-card:hover .card-banner-emoji { animation: jump .55s ease-in-out infinite; }
     @keyframes wiggle {
-      0%,100% { transform: rotate(-5deg) scale(1); }
-      50%      { transform: rotate(5deg) scale(1.1); }
+      0%,100% { transform: rotate(-6deg) scale(1); }
+      50%     { transform: rotate(6deg) scale(1.1); }
+    }
+    @keyframes jump {
+      0%,100% { transform: translateY(8px) scale(1.12, .9); }
+      50%     { transform: translateY(-16px) scale(1, 1.12); }
     }
 
-    .card-body { padding: 1.2rem 1.3rem 1.4rem; flex: 1; display: flex; flex-direction: column; }
+    .card-body { padding: 1.1rem 1.3rem 1.6rem; flex: 1; display: flex; flex-direction: column; }
     .card-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.3rem;
-      color: var(--dark);
-      margin-bottom: .4rem;
+      font-family: var(--big);
+      font-size: 1.4rem;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: .5rem;
     }
-    .card-desc { font-size: .95rem; color: #666; flex: 1; line-height: 1.6; }
+    .card-desc { font-size: 1.06rem; color: var(--soft); flex: 1; line-height: 1.45; }
     .card-cta {
-      margin-top: 1rem;
+      margin-top: 1.1rem;
       display: inline-flex;
       align-items: center;
-      gap: .4rem;
-      font-family: 'Fredoka One', cursive;
-      font-size: 1rem;
-      padding: .5rem 1.2rem;
-      border-radius: 30px;
-      color: #fff;
+      gap: .45rem;
+      font-size: 1.1rem;
+      padding: .55rem 1.2rem;
       width: fit-content;
-      box-shadow: 0 4px 12px rgba(0,0,0,.15);
-      transition: filter .2s;
     }
-    .game-card:hover .card-cta { filter: brightness(1.1); }
-    .card-arrow {
-      opacity: 0;
-      transform: translateX(-6px);
-      transition: all .2s;
-    }
+    .card-arrow { display: inline-block; animation: point 1.1s ease-in-out infinite; }
+    @keyframes point { 50% { transform: translateX(5px); } }
 
     /* ── DONATION ── */
     .donation-card {
-      background: linear-gradient(135deg, #fff9e6, #fff);
+      background: var(--card);
       border-radius: 28px;
-      box-shadow: var(--shadow);
-      border: 3px solid var(--sun);
+      border: 4px solid var(--coral);
       padding: 2rem 2.2rem;
       text-align: center;
-      max-width: 560px;
+      max-width: 600px;
       margin: 0 auto;
     }
     .donation-card h3 {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.8rem;
-      color: var(--coral);
+      font-family: var(--big);
+      font-weight: 400;
+      font-size: 1.9rem;
+      line-height: 1.2;
+      color: var(--sun);
       margin-bottom: .6rem;
     }
-    .donation-card p { color: #555; line-height: 1.7; margin-bottom: 1.2rem; }
+    .donation-card p { color: var(--soft); font-size: 1.1rem; line-height: 1.55; margin-bottom: 1.2rem; }
+    .donation-card strong { color: #fff; }
     .donate-btn {
       display: inline-flex;
       align-items: center;
       gap: .5rem;
-      background: #0070ba;
-      color: #fff;
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.15rem;
-      padding: .7rem 1.8rem;
-      border-radius: 40px;
-      text-decoration: none;
-      border: none;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0,112,186,.35);
-      transition: transform .2s, box-shadow .2s;
+      font-size: 1.25rem;
+      padding: .75rem 1.8rem;
     }
-    .donate-btn:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 28px rgba(0,112,186,.45);
-    }
-    .donate-note { font-size: .85rem; color: #aaa; margin-top: .8rem; }
+    .donate-btn svg path { fill: var(--ink); }
+    .donation-card .donate-note { font-size: .98rem; margin: 1.3rem 0 0; }
 
     /* ── CHARTS SECTION ── */
     .charts-row {
@@ -378,63 +409,72 @@
       gap: 1.8rem;
     }
     .chart-card {
-      background: var(--card-bg);
+      background: var(--card);
       border-radius: 24px;
-      box-shadow: var(--shadow);
-      border: 3px solid rgba(255,255,255,0.85);
+      border: 4px solid var(--mint);
       padding: 1.4rem 1.4rem 1.2rem;
+      min-width: 0;
     }
+    .chart-card canvas { margin: 0 auto; }
     .chart-card h4 {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.15rem;
-      color: var(--purple);
+      font-family: var(--big);
+      font-weight: 400;
+      font-size: 1.25rem;
+      line-height: 1.25;
+      color: #fff;
       margin-bottom: .9rem;
       text-align: center;
     }
 
     /* ── FUN FACTS ── */
-    .facts-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.2rem;
-      justify-content: center;
-    }
+    .facts-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
     .fact-pill {
-      background: rgba(255,255,255,0.88);
-      border-radius: 20px;
-      padding: .9rem 1.3rem;
-      font-size: .98rem;
+      background: var(--deep);
+      border-radius: 18px;
+      padding: .7rem 1.2rem;
+      font-size: 1.1rem;
       font-weight: 700;
-      color: var(--dark);
-      box-shadow: var(--shadow);
       display: flex;
       align-items: center;
       gap: .6rem;
-      border: 2px solid rgba(255,255,255,0.8);
-      animation: popIn .5s ease both;
+      border: 3px solid var(--line);
+      transition: transform .3s var(--boing), border-color .2s;
     }
-    @keyframes popIn {
-      from { transform: scale(.7); opacity: 0; }
-      to   { transform: scale(1);  opacity: 1; }
-    }
-    .fact-pill .fi { font-size: 1.5rem; }
+    .fact-pill:hover { transform: scale(1.08) rotate(-2deg); border-color: var(--sun); }
+    @keyframes popIn { from { transform: scale(.6); opacity: 0; } }
+    .fact-pill .fi { font-size: 1.6rem; line-height: 1; }
+
+    /* ── CONFETTI ── */
+    .bit { position: fixed; z-index: 50; pointer-events: none; font-size: 1.8rem; line-height: 1; }
 
     /* ── FOOTER ── */
     footer {
       text-align: center;
       padding: 2rem 1rem;
-      font-size: .9rem;
-      color: rgba(255,255,255,0.85);
+      font-size: 1.02rem;
+      color: var(--soft);
       font-weight: 700;
-      text-shadow: 0 1px 4px rgba(0,0,0,.2);
       position: relative;
       z-index: 5;
     }
 
     /* ── RESPONSIVE ── */
     @media (max-width: 580px) {
-      .bio-card { flex-direction: column; align-items: center; }
-      .bio-photo { width: 180px; }
+      nav { position: relative; }
+      .section-title { scroll-margin-top: 20px; }
+      .bio-card { flex-direction: column; padding: 1.6rem 1.3rem; }
+      .bio-text { flex-basis: auto; }
+      .bio-photo { width: 210px; }
+      .donation-card { padding: 1.6rem 1.2rem; }
+      .walker { font-size: 2.2rem; }
+    }
+
+    /* For people who turn off animations on their device */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .piece { display: none; }
+      .walker { left: calc(6% + var(--i) * 12%); }
     }
   </style>
 </head>
@@ -445,9 +485,14 @@
 
 <!-- ── HEADER ── -->
 <header>
-  <div class="logo">🎮 Zak's Games</div>
+  <h1 class="logo" id="logo" aria-label="Zak's Games"><span class="pad" aria-hidden="true">🎮</span> <span class="word"><span style="--c:var(--coral);--i:0">Z</span><span style="--c:var(--orange);--i:1">a</span><span style="--c:var(--sun);--i:2">k</span><span style="--c:var(--mint);--i:3">'</span><span style="--c:var(--sky);--i:4">s</span></span> <span class="word"><span style="--c:var(--coral);--i:5">G</span><span style="--c:var(--orange);--i:6">a</span><span style="--c:var(--sun);--i:7">m</span><span style="--c:var(--mint);--i:8">e</span><span style="--c:var(--sky);--i:9">s</span></span></h1>
   <p class="tagline">Fun games, zero ads, made with ❤️ by Zak &amp; family</p>
   <button class="get-app" id="getApp" type="button" hidden>📲 Get the app</button>
+  <div class="parade" aria-hidden="true">
+    <svg class="hills" viewBox="0 0 1200 128" preserveAspectRatio="none"><path fill="#14376b" d="M0 128V70Q150 10 320 62T640 48T940 58T1200 40V128Z"/><path fill="#155a74" d="M0 128V96Q200 50 420 92T820 84T1200 88V128Z"/></svg>
+    <div class="ground"></div>
+    <span class="walker" style="--i:0"><b>🦊</b></span><span class="walker" style="--i:1"><b>🧸</b></span><span class="walker" style="--i:2"><b>👾</b></span><span class="walker" style="--i:3"><b>🏓</b></span><span class="walker" style="--i:4"><b>🟡</b></span><span class="walker" style="--i:5"><b>👻</b></span><span class="walker" style="--i:6"><b>🦑</b></span><span class="walker" style="--i:7"><b>🏰</b></span>
+  </div>
 </header>
 
 <dialog class="app-steps" id="appSteps">
@@ -476,12 +521,12 @@
     <div class="bio-text">
       <h2>Hi, I'm Zak! 👋</h2>
       <p>
-        My name is <strong>Zak</strong>, and I'm <strong>10 years old</strong>. I love learning new things every day!
+        My name is <strong>Zak</strong>, and I'm <strong>part game maker, part medieval knight</strong>. My trusty sword is a keyboard! ⚔️⌨️
         Some of my favourite things are playing <strong>Minecraft</strong>, learning <strong>chess</strong>,
         reading about <strong>American and Medieval history</strong>, and learning how to do <strong>computer coding</strong>.
       </p>
       <p>
-        I built this games website as a fun project with my <strong>dad</strong> and my <strong>5-year-old brother Zayd</strong>. 🧑‍💻
+        I built this games website as a fun project with my <strong>dad</strong> and my <strong>brother Zayd</strong>. 🧑‍💻
         We want to make great free games that everyone can enjoy — with <strong>no ads and no trackers</strong>. Ever!
       </p>
       <p>
@@ -511,7 +556,7 @@
       <div class="card-body">
         <div class="card-title">Tic-Tac-Toe</div>
         <div class="card-desc">Play the classic X's and O's game made by Zak &amp; Zayd! Can you beat the computer — or challenge a friend?</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#ff6b6b,#ffd93d);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -525,7 +570,7 @@
       <div class="card-body">
         <div class="card-title">Rock Paper Scissors Battle 🌐</div>
         <div class="card-desc">The epic online Rock Paper Scissors showdown! Challenge players around the world in real time!</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#4d96ff,#6bcb77);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -539,7 +584,7 @@
       <div class="card-body">
         <div class="card-title">Medieval Chess</div>
         <div class="card-desc">Chess with a cool medieval twist! Knights, castles, and kings — fight for your kingdom on the chessboard!</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#a29bfe,#fd79a8);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -553,7 +598,7 @@
       <div class="card-body">
         <div class="card-title">Hide &amp; Seek</div>
         <div class="card-desc">Can you find them? A super fun Hide &amp; Seek game made by Zak's little brother Zayd! 🧡</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#00b894,#81ecec);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -567,7 +612,7 @@
       <div class="card-body">
         <div class="card-title">Jumpy Fox 🦊</div>
         <div class="card-desc">Help the fox run and jump over obstacles! Each level gets faster — how far can you go? Made by Zakeeya, Zak's twin sister! 👧🌟</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#fd79a8,#fdcb6e);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -581,7 +626,7 @@
       <div class="card-body">
         <div class="card-title">Zak Block 🟦</div>
         <div class="card-desc">Stack, place, and puzzle your way through Zak's block-busting challenge! How high can you build before it all comes tumbling down?</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#4d96ff,#81ecec);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -595,7 +640,7 @@
       <div class="card-body">
         <div class="card-title">Zak Pong 🎾</div>
         <div class="card-desc">Serve, rally, and smash your way to victory in this tennis-themed pong showdown! Can you outscore your opponent before time runs out?</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#6bcb77,#ffd93d);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -609,7 +654,7 @@
       <div class="card-body">
         <div class="card-title">Red Light Green Light 🦑</div>
         <div class="card-desc">Can you make it to the finish line? Stop when it's red, run when it's green — Squid Game Edition made by Zayd! Do you dare to play? 🎮</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#ff4757,#2ed573);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -623,7 +668,7 @@
       <div class="card-body">
         <div class="card-title">Space Invaders Zayd Edition 👾</div>
         <div class="card-desc">Defend the galaxy from wave after wave of alien invaders! Zayd's take on the classic arcade shooter — how long can you survive the attack? 🚀✨</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#2d3436,#6c5ce7);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -637,7 +682,7 @@
       <div class="card-body">
         <div class="card-title">Zak-Man 🟡</div>
         <div class="card-desc">Chomp dots, dodge ghosts, and munch power pellets in Zak's very own twist on the arcade classic! Can you clear all the mazes and beat the high score? 👻✨</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#FFD93D,#FF6B6B);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -651,7 +696,7 @@
       <div class="card-body">
         <div class="card-title">Block Miner ⛏️</div>
         <div class="card-desc">Mine, craft, build, and survive in Zak's own voxel world! Hunt for resources, trade with villagers, and make it through the night before the mobs come out. 🌙</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#6ab04c,#8b5a2b);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -665,7 +710,7 @@
       <div class="card-body">
         <div class="card-title">Toy Maker 1950 🧸</div>
         <div class="card-desc">It's 1950 and you run your very own 3D toy shop! Build toys, sell them to the town, and beat Jeff's store across the street. You can put it on your tablet and play without the internet, too! 🚂</div>
-        <span class="card-cta" style="background: linear-gradient(135deg,#17766e,#cf2f2a);">
+        <span class="card-cta">
           Play now <span class="card-arrow">→</span>
         </span>
       </div>
@@ -689,12 +734,12 @@
 
   <!-- Fun fact pills -->
   <div class="facts-row" style="margin-top:1.8rem;">
-    <div class="fact-pill" style="animation-delay:.1s"><span class="fi">🎮</span> 12 games &amp; counting!</div>
-    <div class="fact-pill" style="animation-delay:.2s"><span class="fi">🚫</span> Zero ads. Always.</div>
-    <div class="fact-pill" style="animation-delay:.3s"><span class="fi">👨‍👧‍👦</span> Made by a family</div>
-    <div class="fact-pill" style="animation-delay:.4s"><span class="fi">🆓</span> 100% Free to play</div>
-    <div class="fact-pill" style="animation-delay:.5s"><span class="fi">🌍</span> Players worldwide</div>
-    <div class="fact-pill" style="animation-delay:.6s"><span class="fi">💻</span> Built with code & love</div>
+    <div class="fact-pill"><span class="fi">🎮</span> 12 games &amp; counting!</div>
+    <div class="fact-pill"><span class="fi">🚫</span> Zero ads. Always.</div>
+    <div class="fact-pill"><span class="fi">👨‍👧‍👦</span> Made by a family</div>
+    <div class="fact-pill"><span class="fi">🆓</span> 100% Free to play</div>
+    <div class="fact-pill"><span class="fi">🌍</span> Players worldwide</div>
+    <div class="fact-pill"><span class="fi">💻</span> Built with code & love</div>
   </div>
 
   <!-- ── DONATE ── -->
@@ -744,21 +789,72 @@
 </footer>
 
 <script>
-  /* ── STARS ── */
+  /* ── NIGHT SKY ── */
   const starsEl = document.getElementById('stars');
-  for (let i = 0; i < 40; i++) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 60; i++) {
     const s = document.createElement('div');
     s.className = 'star';
-    const size = Math.random() * 5 + 2;
-    s.style.cssText = `
-      width:${size}px; height:${size}px;
-      top:${Math.random()*100}%;
-      left:${Math.random()*100}%;
-      animation-delay:${Math.random()*3}s;
-      animation-duration:${2+Math.random()*3}s;
-    `;
+    const size = rnd(2, 5);
+    s.style.cssText = `width:${size}px;height:${size}px;top:${rnd(0,100)}%;left:${rnd(0,100)}%;animation-delay:${rnd(-5,0)}s;animation-duration:${rnd(2,5)}s;`;
     starsEl.appendChild(s);
   }
+  // Floating game pieces
+  const shapes = [
+    '<path d="M35 8h30v27h27v30H65v27H35V65H8V35h27z"/>',
+    '<circle cx="50" cy="50" r="33" fill="none" stroke-width="18" stroke="currentColor"/>',
+    '<path d="M20 20l60 60M80 20L20 80" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>',
+    '<path d="M50 14L90 84H10z"/>',
+    '<path d="M4 34h30v30H4zM36 34h30v30H36zM68 34h30v30H68zM36 2h30v30H36z"/>'
+  ];
+  const colors = ['#ffd23f', '#ff6178', '#3fe0a0', '#4fcbff', '#ff9130'];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('div'), size = rnd(26, 62), time = rnd(22, 42);
+    p.className = 'piece';
+    p.style.cssText = `width:${size}px;height:${size}px;left:${(i + rnd(.1,.8)) / 14 * 100}%;color:${colors[i % 5]};--spin:${rnd(-400,400)}deg;animation-duration:${time}s;animation-delay:${rnd(-time,0)}s;`;
+    p.innerHTML = `<svg viewBox="0 0 100 100" fill="currentColor">${shapes[i % shapes.length]}</svg>`;
+    starsEl.appendChild(p);
+  }
+
+  /* ── POP IN WHEN YOU SCROLL ── */
+  if (!calm && 'IntersectionObserver' in window) {
+    const eye = new IntersectionObserver(seen => {
+      seen.filter(e => e.isIntersecting).forEach((e, n) => {
+        eye.unobserve(e.target);
+        e.target.style.setProperty('--d', n);
+        e.target.classList.replace('wait', 'pop');
+        e.target.addEventListener('animationend', a => { if (a.target === e.target) e.target.classList.remove('pop'); });
+      });
+    }, { rootMargin: '0px 0px -40px' });
+    document.querySelectorAll('.section-title span, .bio-card, .game-card, .chart-card, .fact-pill, .donation-card').forEach(el => { el.classList.add('wait'); eye.observe(el); });
+  }
+
+  /* ── CONFETTI ── tap the big name, or a game */
+  function confetti(x, y, bits) {
+    if (calm || !document.body.animate) return;
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('div');
+      b.className = 'bit'; b.textContent = bits[i % bits.length];
+      b.style.left = x - 14 + 'px'; b.style.top = y - 14 + 'px';
+      document.body.appendChild(b);
+      const dx = rnd(-190, 190), up = rnd(70, 230);
+      b.animate([
+        { transform: 'translate(0,0) scale(.3)', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' },
+        { transform: `translate(${dx * .6}px,${-up}px) scale(1.1) rotate(${rnd(-200,200)}deg)`, opacity: 1, offset: .4, easing: 'ease-in' },
+        { transform: `translate(${dx}px,${rnd(150,320)}px) scale(.8) rotate(${rnd(-500,500)}deg)`, opacity: 0 }
+      ], { duration: rnd(1000, 1700) }).onfinish = () => b.remove();
+    }
+  }
+  document.getElementById('logo').addEventListener('click', e => confetti(e.clientX, e.clientY, ['🎮', '⭐', '🧸', '👾', '🦊', '🎉']));
+  document.querySelectorAll('.game-card').forEach(c => c.addEventListener('click', e => {
+    const r = c.getBoundingClientRect();
+    confetti(e.clientX || r.left + r.width / 2, e.clientY || r.top + 70, [...c.querySelector('.card-banner-emoji').textContent.match(/\p{Extended_Pictographic}️?/gu), '⭐']);
+  }));
+
+  /* ── CHART LOOK ── */
+  Chart.defaults.color = '#cbd8fb';
+  Chart.defaults.font.family = "'Baloo 2', sans-serif";
 
   /* ── DONUT CHART ── */
   new Chart(document.getElementById('donutChart'), {
@@ -767,16 +863,16 @@
       labels: ['Video Games 🎮','Chess ♟️','History 📜','Coding 💻','Reading 📚'],
       datasets: [{
         data: [30, 25, 20, 15, 10],
-        backgroundColor: ['#FF6B6B','#A29BFE','#FFD93D','#6BCB77','#4D96FF'],
+        backgroundColor: ['#ff6178','#4fcbff','#ffd23f','#3fe0a0','#ff9130'],
         borderWidth: 3,
-        borderColor: '#fff',
+        borderColor: '#182a66',
         hoverOffset: 12
       }]
     },
     options: {
       cutout: '62%',
       plugins: {
-        legend: { position: 'bottom', labels: { font: { family:'Nunito', weight:'700', size:12 }, padding: 14 } }
+        legend: { position: 'bottom', labels: { font: { weight:'700', size:15 }, padding: 14 } }
       },
       animation: { animateRotate: true, duration: 1200 }
     }
@@ -790,7 +886,7 @@
       datasets: [{
         label: 'Hours per week',
         data: [8, 5, 4, 3, 30],
-        backgroundColor: ['#FF6B6B','#A29BFE','#FFD93D','#6BCB77','#4D96FF'],
+        backgroundColor: ['#ff6178','#4fcbff','#ffd23f','#3fe0a0','#ff9130'],
         borderRadius: 10,
         borderSkipped: false
       }]
@@ -798,11 +894,11 @@
     options: {
       plugins: { legend: { display: false } },
       scales: {
-        y: { beginAtZero: true, grid: { color:'rgba(0,0,0,.06)' },
-          ticks: { font: { family:'Nunito', weight:'700' } }
+        y: { beginAtZero: true, grid: { color:'rgba(255,255,255,.12)' },
+          ticks: { font: { weight:'700', size:14 } }
         },
         x: { grid: { display: false },
-          ticks: { font: { family:'Nunito', weight:'700' } }
+          ticks: { font: { weight:'700', size:14 } }
         }
       },
       animation: { duration: 1200 }
