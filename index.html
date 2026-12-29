@@ -327,6 +327,9 @@
 
     /* Cards and boxes pop in as you scroll */
     .wait { opacity: 0; transform: translateY(60px) scale(.85); }
+    .chart-card.wait { transform: translateY(60px); }
+    .chart-card.pop { animation-name: slideUp; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(60px); } }
     .pop  { animation: popUp .6s var(--boing) backwards; animation-delay: calc(var(--d, 0) * 90ms); }
     @keyframes popUp { from { opacity: 0; transform: translateY(60px) scale(.85); } }
 
@@ -415,7 +418,7 @@
       padding: 1.4rem 1.4rem 1.2rem;
       min-width: 0;
     }
-    .chart-card canvas { margin: 0 auto; }
+    .chart-box { position: relative; height: 340px; }
     .chart-card h4 {
       font-family: var(--big);
       font-weight: 400;
@@ -724,11 +727,11 @@
   <div class="charts-row">
     <div class="chart-card">
       <h4>🎮 Zak's Favourite Things</h4>
-      <canvas id="donutChart" height="220"></canvas>
+      <div class="chart-box"><canvas id="donutChart"></canvas></div>
     </div>
     <div class="chart-card">
       <h4>⏱️ Time Zak Spends on Hobbies (hrs/week)</h4>
-      <canvas id="barChart" height="220"></canvas>
+      <div class="chart-box"><canvas id="barChart"></canvas></div>
     </div>
   </div>
 
@@ -855,6 +858,8 @@
   /* ── CHART LOOK ── */
   Chart.defaults.color = '#cbd8fb';
   Chart.defaults.font.family = "'Baloo 2', sans-serif";
+  Chart.defaults.maintainAspectRatio = false;
+  document.fonts.load("700 15px 'Baloo 2'").then(() => Object.values(Chart.instances).forEach(c => c.update())).catch(() => { });
 
   /* ── DONUT CHART ── */
   new Chart(document.getElementById('donutChart'), {
