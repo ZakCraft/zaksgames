@@ -8,6 +8,12 @@
   <!-- Favicon as SVG data URI -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>"/>
 
+  <!-- App: icon and name for tablets and phones -->
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="apple-touch-icon" href="/app/apple-touch-icon.png"/>
+  <meta name="theme-color" content="#6ec6f5"/>
+  <meta name="apple-mobile-web-app-title" content="Zak's Games"/>
+
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -84,6 +90,36 @@
       text-shadow: 0 2px 6px rgba(0,0,0,0.2);
       letter-spacing: .04em;
     }
+
+    /* ── GET THE APP ── */
+    .get-app, .app-steps button {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: var(--dark);
+      background: var(--sun);
+      border: 3px solid #fff;
+      border-radius: 30px;
+      padding: .55rem 1.4rem;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform .2s;
+    }
+    .get-app { margin-top: 1.1rem; }
+    .get-app:hover, .app-steps button:hover { transform: translateY(-2px); }
+    .app-steps {
+      margin: auto;
+      max-width: min(420px, 90vw);
+      padding: 1.6rem;
+      border: none;
+      border-radius: 24px;
+      color: var(--dark);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .app-steps::backdrop { background: rgba(45,52,54,.5); }
+    .app-steps h2 { font-family: 'Fredoka One', cursive; font-weight: 400; }
+    .app-steps ol { text-align: left; margin: 1rem 0 1.3rem 1.4rem; line-height: 1.6; }
+    .app-steps li { margin-bottom: .4rem; }
 
     /* ── NAV ── */
     nav {
@@ -411,7 +447,14 @@
 <header>
   <div class="logo">🎮 Zak's Games</div>
   <p class="tagline">Fun games, zero ads, made with ❤️ by Zak &amp; family</p>
+  <button class="get-app" id="getApp" type="button" hidden>📲 Get the app</button>
 </header>
+
+<dialog class="app-steps" id="appSteps">
+  <h2>Get the Zak's Games app</h2>
+  <ol></ol>
+  <form method="dialog"><button>Got it!</button></form>
+</dialog>
 
 <!-- ── NAV ── -->
 <nav>
@@ -766,5 +809,6 @@
     }
   });
 </script>
+<script src="/app/app.js"></script>
 </body>
 </html>

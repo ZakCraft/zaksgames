@@ -1,0 +1,19 @@
+{
+  "id": "/index.html",
+  "name": "Zak's Games",
+  "short_name": "Zak's Games",
+  "description": "Fun, free games with zero ads, made by Zak and family.",
+  "lang": "en",
+  "start_url": "/index.html",
+  "scope": "/index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#b8e8fb",
+  "theme_color": "#6ec6f5",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
