@@ -1,0 +1,17 @@
+/* The login window. Each game sets the --zp colors and fonts on #zaksPanel to match itself. */
+#zaksPanel { --zp-bg: #1c2c26; --zp-ink: #fff; --zp-dim: #c3cdb4; --zp-line: rgba(255,255,255,.3); --zp-field: rgba(0,0,0,.35); --zp-soft: rgba(255,255,255,.14); --zp-go: #ffd23f; --zp-goink: #17120a; --zp-bad: #ffab94; --zp-good: #a9f0b0; --zp-focus: #ffd23f; --zp-head: inherit;
+  width: min(460px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: 0; border: 0; border-radius: 18px; background: var(--zp-bg); color: var(--zp-ink); overflow: auto; touch-action: pan-y; font-size: 16px; line-height: 1.4; }
+#zaksPanel::backdrop { background: rgba(8,10,12,.66); }
+#zaksPanel > div { display: grid; gap: 14px; padding: clamp(18px, 4vw, 28px); }
+#zaksPanel h2 { margin: 0; font-family: var(--zp-head); font-weight: 400; font-size: 28px; line-height: 1.1; color: inherit; }
+#zaksPanel p { margin: 0; color: inherit; } #zaksPanel .zp-dim { color: var(--zp-dim); font-size: 15px; }
+#zaksPanel form { display: grid; gap: 12px; margin: 0; } #zaksPanel label { display: grid; gap: 4px; font-weight: 700; } #zaksPanel label small { font-weight: 500; font-size: 14px; color: var(--zp-dim); }
+#zaksPanel input { width: 100%; min-height: 46px; padding: 8px 12px; border: 2px solid var(--zp-line); border-radius: 10px; background: var(--zp-field); color: inherit; font: inherit; font-weight: 500; font-size: 17px; -webkit-user-select: text; user-select: text; touch-action: auto; }
+#zaksPanel button { min-height: 46px; padding: 8px 16px; border: 0; border-radius: 10px; background: var(--zp-soft); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+#zaksPanel button.zp-go { background: var(--zp-go); color: var(--zp-goink); } #zaksPanel button.zp-no { background: #a8231a; color: #fff; }
+#zaksPanel button.zp-link { background: none; min-height: 44px; padding: 4px; text-decoration: underline; font-weight: 500; justify-self: start; }
+#zaksPanel button:hover { filter: brightness(1.1); } #zaksPanel button:disabled { opacity: .6; cursor: default; }
+#zaksPanel :is(button, input):focus-visible { outline: 3px solid var(--zp-focus); outline-offset: 2px; }
+#zaksPanel .zp-row { display: flex; flex-wrap: wrap; gap: 10px; } #zaksPanel .zp-row button { flex: 1 1 130px; }
+#zaksPanel .zp-code { padding: 12px 8px; border: 2px dashed var(--zp-line); border-radius: 12px; background: var(--zp-field); text-align: center; font: 700 clamp(19px, 5.6vw, 26px)/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; -webkit-user-select: text; user-select: text; }
+#zaksPanel .zp-say { min-height: 1.4em; font-weight: 700; color: var(--zp-bad); } #zaksPanel .zp-say.zp-ok { color: var(--zp-good); } #zaksPanel .zp-say:empty { display: none; }

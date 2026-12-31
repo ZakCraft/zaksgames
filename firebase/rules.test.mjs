@@ -55,4 +55,9 @@ test('shared worlds need the code, and only the owner can change them', async ()
   await yes(batch(zak, [slot(zak), { ...w, rev: 2, savedAt: serverTimestamp() }], [part(zak), piece(2)])); // saving keeps the code
   await yes(batch(zak, [doc(zak, `${CW}/shares/${CODE}/parts/0`)], [doc(zak, `${CW}/shares/${CODE}/parts/1`)], [doc(zak, `${CW}/shares/${CODE}`)], [part(zak)], [slot(zak)]));
 });
+test('small games: one private save for each player', async () => {
+  const zak = as('zak'), zayd = as('zayd'), at = (db, g = 'lavasurvival') => doc(db, `games/${g}/players/zak-id`), save = more => ({ save: '{}', at: serverTimestamp(), ...more });
+  for (const g of ['lavasurvival', 'stormchaser']) { await yes(getDoc(at(zak, g))); await yes(setDoc(at(zak, g), save())); await yes(getDoc(at(zak, g))); await no(getDoc(at(zayd, g))); await no(getDoc(at(guest(), g))); await no(setDoc(at(zayd, g), save())); await no(deleteDoc(at(zayd, g))); await no(getDocs(collection(zak, `games/${g}/players`))); }
+  await no(setDoc(at(zak), save({ name: 'x' }))); await no(setDoc(at(zak), save({ save: 5 }))); await no(setDoc(at(zak), save({ save: 'x'.repeat(400001) }))); await no(setDoc(at(zak, 'othergame'), save())); await no(setDoc(at(zak, 'cubeworks'), save())); await yes(deleteDoc(at(zak)));
+});
 test('everything else is closed', async () => { for (const p of ['anything/x', 'games/other', `${CW}/secret/x`]) { await no(getDoc(doc(as('zak'), p))); await no(setDoc(doc(as('zak'), p), { a: 1 })); } });

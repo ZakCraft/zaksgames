@@ -169,13 +169,14 @@
     g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '54px VT323, monospace'; g.fillText('Zak\'s Games secret code', 450, 92); g.font = '40px VT323, monospace'; g.fillText('Player name: ' + ZaksAccount.user.name, 450, 160);
     g.fillStyle = '#ffffa0'; g.font = '78px VT323, monospace'; g.fillText($('codeText').textContent, 450, 260); g.fillStyle = '#fff'; g.font = '34px VT323, monospace'; g.fillText('Keep this safe. Don\'t share it!', 450, 350); savePicture(c, 'zaksgames-secret-code.png');
   };
+  const askedKey = () => 'asked:cubeworks:' + ZaksAccount.user.uid;
   async function welcome() { // after logging in or signing up
     await switching; const n = await Worlds.guestCount(), g = await Store.get('progress:guest'), earned = g && (g.badges.length || g.quests.length);
     if (!n && !earned) { go('title'); return; }
     go('bring'); $('bringText').textContent = n ? 'There ' + (n === 1 ? 'is 1 world' : 'are ' + n + ' worlds') + ' on this device from before you logged in. Do you want to move ' + (n === 1 ? 'it' : 'them') + ' into your account, with the badges you earned?' : 'You earned badges on this device before you logged in. Do you want to add them to your account?';
   }
   $('bringYes').onclick = () => busy($('bringYes'), 'bringMsg', async () => { try { await Worlds.refresh(); } catch (e) { } const left = await Worlds.bring(); await Progress.bring(); Progress.sync().catch(() => { }); go('worlds'); if (left) say('worldsMsg', plural(left, 'world') + ' didn\'t fit, because five is the most. Log out to see ' + (left === 1 ? 'it' : 'them') + '.'); });
-  $('bringNo').onclick = () => go('title');
+  $('bringNo').onclick = () => { try { localStorage.setItem(askedKey(), '1'); } catch (e) { } go('title'); };
   onForm('loginForm', 'loginMsg', async () => { await ZaksAccount.logIn($('liName').value, $('liPass').value); await welcome(); });
   onForm('signupForm', 'signupMsg', async () => {
     if ($('suPass').value !== $('suPass2').value) throw Object.assign(new Error('The two passwords don\'t match. Type them again.'), { friendly: true });
@@ -200,7 +201,7 @@
   onForm('secretForm', 'secretMsg', () => secretJob($('sePass').value, $('seNew').value));
   $('mePass').onclick = () => secret('Change Password', 'You will get a new secret code too.', 'Change Password', true, async (a, b) => showCode(await ZaksAccount.changePassword(a, b), () => go('me')));
   $('meCode').onclick = () => secret('Get a New Secret Code', 'Your old code will stop working.', 'Get My New Code', false, async a => showCode(await ZaksAccount.newCode(a), () => go('me')));
-  $('meDelete').onclick = () => secret('Delete Your Account?', 'This deletes your player name, all the worlds in your account, your badges and anything you shared. It can\'t be undone.', 'Delete Everything', false, async a => {
+  $('meDelete').onclick = () => secret('Delete Your Account?', 'This deletes your player name and everything saved in all of Zak\'s Games: your worlds, your badges and anything you shared. It can\'t be undone.', 'Delete Everything', false, async a => {
     const uid = ZaksAccount.user.uid; await ZaksAccount.remove(a); who = null; await switching;
     for (const s of Object.keys(await Store.metas(uid))) await Store.drop(uid, s); await Store.set('progress:' + uid, null); go('title'); $('savedMsg').textContent = 'Your account is deleted.';
   });
@@ -270,8 +271,11 @@
   ZaksAccount.onChange(follow);
   (async () => {
     await Worlds.moveOldWorld(); const u = ZaksAccount.user;
+    // tidy up after accounts that were deleted from another game
+    try { for (const uid of JSON.parse(localStorage.getItem('zaksgames_gone') || '[]')) { for (const s of Object.keys(await Store.metas(uid))) await Store.drop(uid, s); await Store.set('progress:' + uid, null); } localStorage.removeItem('zaksgames_gone'); } catch (e) { console.warn(e); }
     switching = (async () => { await Worlds.use(u ? u.uid : 'guest'); await Progress.use(u ? u.uid : 'guest'); })(); await switching; await refreshTitle();
     if (navigator.storage && navigator.storage.persist && u) navigator.storage.persist().catch(() => { });
+    if (u && state === 'title' && at === 'title' && !localStorage.getItem(askedKey())) welcome(); // logged in from another game, with worlds from before still here
     if (u) ZaksAccount.start().then(catchUp, () => { }); // guests never contact the account service unless they ask to
     window.addEventListener('online', () => { if (ZaksAccount.user) ZaksAccount.start().then(catchUp, () => { }); });
   })();

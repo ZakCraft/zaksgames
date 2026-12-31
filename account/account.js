@@ -139,7 +139,8 @@ const ZaksAccount = (() => {
   }
 
   // Deleting an account must delete everything. A new game that saves data adds its own clean-up here.
-  const cleaners = [cleanCubeworks];
+  const SMALL = ['lavasurvival', 'stormchaser']; // games that use save.js
+  const cleaners = [cleanCubeworks, uid => wipe(SMALL.map(g => F.doc(db, 'games/' + g + '/players/' + uid)))];
   async function wipe(refs) { for (let i = 0; i < refs.length; i += 200) { const b = F.writeBatch(db); refs.slice(i, i + 200).forEach(r => b.delete(r)); await b.commit(); } }
   async function cleanCubeworks(uid) {
     const base = 'games/cubeworks/players/' + uid, worlds = await F.getDocs(F.collection(db, base + '/worlds'));
@@ -151,11 +152,18 @@ const ZaksAccount = (() => {
     }
     await wipe([F.doc(db, 'games/cubeworks/board/' + uid), F.doc(db, base)]);
   }
+  // Clears what this browser kept for a deleted account. Cubeworks keeps its worlds in its own place, so it tidies up next time it opens.
+  function forget(uid) {
+    try {
+      for (const k of Object.keys(localStorage)) if (k.endsWith(':' + uid)) localStorage.removeItem(k);
+      localStorage.setItem('zaksgames_gone', JSON.stringify([...JSON.parse(localStorage.getItem('zaksgames_gone') || '[]'), uid]));
+    } catch (e) { }
+  }
   const remove = guard(async password => {
     const { u, id } = await unlock(password);
     for (const clean of cleaners) await clean(u.uid);
     await wipe([playerRef(u.uid), recoveryRef(id)]);
-    await quietly(() => F.deleteUser(u));
+    const uid = u.uid; await quietly(() => F.deleteUser(u)); forget(uid);
   });
 
   return {

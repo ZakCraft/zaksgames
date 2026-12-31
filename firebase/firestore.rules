@@ -33,6 +33,15 @@ service cloud.firestore {
       allow delete: if mine();
     }
 
+    // ---------- small games ----------
+    // One save for each player, with things like best scores and badges. Only that player can open it.
+    match /games/{game}/players/{uid} {
+      function small() { return game in ['lavasurvival', 'stormchaser']; }
+      allow get, delete: if me(uid) && small();
+      allow create, update: if me(uid) && small() && data().keys().hasOnly(['save', 'at'])
+        && data().save is string && data().save.size() <= 400000 && data().at == request.time;
+    }
+
     // ---------- Cubeworks ----------
     match /games/cubeworks {
       // Badges, daily quests and stars

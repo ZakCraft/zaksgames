@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌪️</text></svg>">
 <meta name="theme-color" content="#17241f">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="/account/panel.css">
 <style>
 @font-face{font-family:"Bowlby One";src:url(fonts/bowlby-one-latin-400-normal.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Rubik;src:url(fonts/rubik-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap}
@@ -44,13 +45,14 @@ p{margin:0}
 .keys{color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
 .keys b{color:var(--ink);font-weight:500}
 @media(max-width:620px){.plans{grid-template-columns:minmax(0,1fr);gap:8px}.plans b{font-size:16px}.plans p{font-size:14px}}
+#zaksPanel{--zp-bg:#1c2c26;--zp-ink:var(--ink);--zp-dim:var(--dim);--zp-line:rgba(243,246,233,.35);--zp-field:rgba(0,0,0,.3);--zp-soft:rgba(243,246,233,.14);--zp-go:var(--hot);--zp-goink:#1d0b04;--zp-bad:#ffab94;--zp-good:#cfe08a;--zp-focus:var(--sky);--zp-head:"Bowlby One",Impact,sans-serif}
 </style>
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <section id="menu" class="over"><div>
   <h1>Storm Chaser Island</h1>
   <p class="lead" id="lead">Six tornadoes are coming, from the weakest to the strongest. Get ready while it's calm, then stay alive. If one gets you, you start over on a new island with a new plan.</p>
-  <div class="row"><button class="go" id="start" disabled>Loading the island</button><button id="cont" hidden>Continue last run</button><button id="book1">Plan Book</button><a id="site" href="/#games">Zak's Games</a></div>
+  <div class="row"><button class="go" id="start" disabled>Loading the island</button><button id="cont" hidden>Continue last run</button><button id="book1">Plan Book</button><button id="login" hidden>Log in</button><a id="site" href="/#games">Zak's Games</a></div>
   <div class="plans">
     <div><b>Digger</b><p>Dig a bunker with 3 blocks of ground on top, and close the door.</p></div>
     <div><b>Fortress</b><p>Build thick walls and a roof. Wood, then stone, then steel.</p></div>
@@ -155,6 +157,10 @@ body.touch #look,body.touch .bar.k{display:none}
 <section id="pause" class="over sheet" hidden><div><h2>Paused</h2><p id="pTip"></p><div class="row"><button class="go" id="resume">Keep playing</button><button id="book2">Plan Book</button><button id="snd">Sound: on</button><button id="quit">Quit this run</button></div></div></section>
 <section id="end" class="over sheet" hidden><div><h2 id="endT"></h2><p id="endP"></p><div id="endStat"></div><p id="endB" hidden></p><p id="endHint"></p><div class="row"><button class="go" id="deep" hidden>Face the EF6</button><button class="go" id="again">New island</button><button id="book3">Plan Book</button><button id="home">Title screen</button></div></div></section>
 
+<script src="/account/config.js"></script>
+<script src="/account/account.js"></script>
+<script src="/account/save.js"></script>
+<script src="/account/panel.js"></script>
 <script src="lib/three.min.js"></script>
 <script>
 {
@@ -440,9 +446,13 @@ function closest(){T=T2.on&&edge(T2)<edge(T1)?T2:T1}
 const car={on:false,in:false,x:0,y:0,z:0,h:0,v:0,fuel:100,p:0,r:0};
 const KITS=[['Rusty shovel','You start with a shovel, so digging is twice as fast.'],['Truck engine','You start with an engine, so the storm truck costs less.'],['Crate of steel','You start with 16 steel.']];
 let debris=[],loose=[],picks=[],fish=[],burn=new Map(),quakes=[],lifts=[],flash=0,shake=0,skyS=0,near={d:0,cells:0,sealed:false,exp:1},nearT=0,mine=null,hits=new Map(),sockUp=true;
-let store={};try{store=JSON.parse(localStorage.getItem('storm-chaser-island')||'{}')||{}}catch(e){}
-store.wins=store.wins||{};store.badges=store.badges||{};
-const keep=()=>{try{localStorage.setItem('storm-chaser-island',JSON.stringify(store))}catch(e){}};
+// Saved in this browser, and in the player's account. The run that was played last wins, so losing on one device can't be undone on another.
+const book=ZaksSave({game:'stormchaser',key:'storm-chaser-island',blank:()=>({wins:{},badges:{}}),device:['sound'],
+  mix(a,b){const o={...a,wins:{},badges:{}},best=Math.max(a.best??-1,b.best??-1),ef6=Math.max(a.ef6||0,b.ef6||0);if(best>=0)o.best=best;if(ef6)o.ef6=ef6;
+    for(const k of['Digger','Fortress','Runner']){const w=Math.max((a.wins||{})[k]||0,(b.wins||{})[k]||0);if(w)o.wins[k]=w}for(const[id]of BADGES)if((a.badges||{})[id]||(b.badges||{})[id])o.badges[id]=1;
+    const r=(b.runAt||0)>(a.runAt||0)||!a.runAt&&!b.runAt&&!a.run?b:a;for(const k of['run','runAt','lost']){delete o[k];if(r[k]!==undefined)o[k]=r[k]}return o},
+  worth:d=>Object.keys(d.badges||{}).length>0||d.best>=0||!!d.run,busy:()=>S.mode!=='menu',changed(){older();if(S.mode==='menu')$('cont').hidden=!store.run}});
+const store=book.data,keep=book.keep,dropRun=()=>{delete store.run;store.runAt=Date.now()};
 
 /* ───────────── sound ───────────── */
 const A={on:store.sound!==false,ctx:null};
@@ -490,7 +500,7 @@ const BADGES=[
 const TITLES=['','Calm','Breezy','Gusty','Windy','Wild','Stormy','Reckless','Bonkers','Level 9 Storm Chaser','Perfect 10','Off the scale'];
 function crazy(){const b=store.badges;if(b.ef6)return 11;if(b.foot5)return 10;let n=0;for(const q of BADGES)if(b[q[0]])n+=q[3];return Math.min(9,1+Math.floor(n/3))}
 // runs from before badges existed still count for what the game remembers
-if(store.best>=0)store.badges.first=1;if(store.best>=4)store.badges.reach5=1;for(const k in store.wins)if(store.wins[k])store.badges['w'+k]=1;
+function older(){if(store.best>=0)store.badges.first=1;if(store.best>=4)store.badges.reach5=1;for(const k in store.wins)if(store.wins[k])store.badges['w'+k]=1}older();
 function award(id){
   if(store.badges[id])return;const was=crazy(),q=BADGES.find(b=>b[0]===id);store.badges[id]=1;S.fresh.push(q[1]);keep();
   const d=document.createElement('div'),c=document.createElement('canvas');d.className='bpop';c.width=c.height=32;c.getContext('2d').drawImage(tiles[q[4]],0,0);d.append(c,'Badge: '+q[1]);$('msg').append(d);setTimeout(()=>d.remove(),6500);
@@ -944,9 +954,9 @@ function bestPlan(o){return Object.keys(o).reduce((a,b)=>o[b]>o[a]?b:a)}
 function stats(){const m=Math.floor(S.time/60),s=Math.floor(S.time%60);$('endStat').innerHTML=[['EF'+S.level,S.mode==='win'?'beaten':'reached'],[m+':'+String(s).padStart(2,'0'),'time survived'],[S.rip,'blocks sucked up']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}
 const IDEAS={Digger:'You mostly went underground. Next time, try driving away in a storm truck or building thick steel walls.',Fortress:'You mostly built walls. Next time, try a bunker with 3 blocks of ground on top, or a storm truck.',Runner:'You mostly stayed out in the open. Next time, try digging a bunker or building a fortress.'};
 function endBits(){const b=$('endB');b.hidden=!S.fresh.length;b.textContent='New badges: '+S.fresh.join(', ')+'. Craziness: '+crazy()+' out of 10.'}
-function lose(){S.mode='dead';unlock();if(T1.on)store.lost=S.level;$('deep').hidden=true;$('again').className='go';endBits();if(S.level-1>(store.best??-1))store.best=S.level-1;delete store.run;keep();$('endT').textContent=T1.on?T1.kind==='fire'?'The fire tornado got you':T1.kind==='water'?'The waterspout got you':T1.kind==='twin'?'The twins got you':'The EF'+S.level+' got you':'Game over';$('endP').textContent=S.cause;stats();$('endHint').textContent=IDEAS[bestPlan(S.plan)];ping(300,.7,.14,60);show('end')}
+function lose(){S.mode='dead';unlock();if(T1.on)store.lost=S.level;$('deep').hidden=true;$('again').className='go';endBits();if(S.level-1>(store.best??-1))store.best=S.level-1;dropRun();keep();$('endT').textContent=T1.on?T1.kind==='fire'?'The fire tornado got you':T1.kind==='water'?'The waterspout got you':T1.kind==='twin'?'The twins got you':'The EF'+S.level+' got you':'Game over';$('endP').textContent=S.cause;stats();$('endHint').textContent=IDEAS[bestPlan(S.plan)];ping(300,.7,.14,60);show('end')}
 function win(){
-  const six=S.level===6,p=bestPlan(S.last),had=wonAll();S.mode='win';unlock();delete store.run;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>ping(f,.2,.1),i*140));
+  const six=S.level===6,p=bestPlan(S.last),had=wonAll();S.mode='win';unlock();dropRun();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>ping(f,.2,.1),i*140));
   if(six){store.ef6=(store.ef6||0)+1;store.best=6;award('ef6');$('endT').textContent='You beat the EF6!';$('endP').textContent='It tore the island apart, and you are still here.';$('endHint').textContent='Your craziness is off the scale.'}
   else{store.wins[p]=(store.wins[p]||0)+1;store.best=Math.max(5,store.best??0);award('w'+p);$('endT').textContent='You beat the EF5!';$('endP').textContent='You did it with the '+p+' plan. It is in your Plan Book now.';
     const left=['Digger','Fortress','Runner'].filter(k=>!store.wins[k]);$('endHint').textContent=left.length?'Win with the '+left.join(' and the ')+' plan'+(left.length>1?'s':'')+' too, and you unlock a secret.':had?'The EF6 is waiting for you.':'You won with all three plans and unlocked the secret EF6! Are you crazy enough to face it?'}
@@ -971,7 +981,7 @@ function unpack(r){
   Object.assign(S,{phase:'calm',level:r.level,t:Math.max(r.t,20),inv:r.inv,pick:r.pick,radar:r.radar,kit:r.kit,hp:r.hp,air:100,time:r.time,plan:r.plan,last:{Digger:0,Fortress:0,Runner:0},seed:r.seed,rip:r.rip,sel:r.sel,boots:!!r.boots,hook:!!r.hook,gone:r.gone||[],fresh:r.fresh||[],st:null});if(S.gone.length){S.gone.forEach(sink);buildWater();drawIsle();findLand()}
   [P.x,P.y,P.z,P.yaw,P.pitch]=r.p;if(r.car){Object.assign(car,{on:true,in:false,v:0});[car.x,car.y,car.z,car.h,car.fuel]=r.car}sockUp=r.sock;sock.visible=sockUp;for(let i=0;i<30&&hit(P.x,P.y,P.z);i++)P.y++;skyS=.1;hudInv();remesh(64);
 }
-function saveRun(){store.run=pack();keep()}
+function saveRun(){store.run=pack();store.runAt=Date.now();keep()}
 function toMenu(){S.mode='menu';clearRun();gen(20261);sock.visible=false;$('cont').hidden=!store.run;show('menu')}
 
 /* ───────────── controls ───────────── */
@@ -1011,9 +1021,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   st.addEventListener('pointerdown',e=>{sid=e.pointerId;e.preventDefault()});
   const holdB=(b,k)=>{$(b).addEventListener('pointerdown',e=>{e.preventDefault();audio();btn[k]=true});for(const t of['pointerup','pointercancel','pointerleave'])$(b).addEventListener(t,()=>btn[k]=false)};holdB('pBreak','brk');holdB('pPlace','put');holdB('pJump','jump');$('pUse').onclick=use;$('pHook').onclick=gear;}
 $('start').onclick=()=>{audio();newRun()};$('again').onclick=()=>{audio();newRun()};$('home').onclick=toMenu;$('deep').onclick=()=>{audio();goDeep()};
-$('cont').onclick=()=>{audio();try{unpack(store.run);begin();say('Back on '+KINDS[kind].n,1,3000);say('Next is EF'+S.level+'. '+EF[S.level].tip,0,8000)}catch(e){delete store.run;keep();newRun()}};
+$('cont').onclick=()=>{audio();try{unpack(store.run);begin();say('Back on '+KINDS[kind].n,1,3000);say('Next is EF'+S.level+'. '+EF[S.level].tip,0,8000)}catch(e){dropRun();keep();newRun()}};
 $('book1').onclick=()=>openBook('menu');$('book2').onclick=()=>openBook('pause');$('book3').onclick=()=>openBook('end');$('bookX').onclick=()=>show(back);
-$('craftX').onclick=resume;$('resume').onclick=resume;$('quit').onclick=()=>{delete store.run;keep();toMenu()};
+$('craftX').onclick=resume;$('resume').onclick=resume;$('quit').onclick=()=>{dropRun();keep();toMenu()};
 $('tCraft').onclick=()=>pause('craft');$('tPause').onclick=()=>pause();$('tGo').onclick=early;
 const sndT=()=>$('snd').textContent='Sound: '+(A.on?'on':'off');sndT();$('snd').onclick=()=>{A.on=!A.on;store.sound=A.on;keep();if(A.ctx)A.out.gain.value=A.on?.8:0;sndT()};
 
@@ -1028,7 +1038,7 @@ function frame(now){
 function boot(d){
   toMenu();$('start').disabled=false;$('start').textContent='Start on a new island';
   if(d&&d.run){try{unpack(d.run);S.mode='pause';$('pTip').textContent='The game was updated. Your run is right where you left it.';show('pause')}catch(e){toMenu()}}
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);ZaksPanel({button:$('login'),book,what:'badges, wins and unfinished games',game:'Storm Chaser Island'});
 }
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>S.mode==='play'||S.mode==='pause'?{run:pack()}:{});

@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2b1424">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rammetto+One&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="/account/panel.css">
 <style>
 :root{color-scheme:light;--ink:#2b1424;--paper:#fff3e6;--dim:#74566a;--lava:#ff5a1f;--sea:#12a598;--crim:#8c1236;--panel:rgba(255,243,230,.94);--line:rgba(43,20,36,.16)}
 *{box-sizing:border-box;min-width:0}
@@ -44,6 +45,7 @@ button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 #menu .row button{background:var(--paper)}
 #menu .row p{flex:1 1 340px}
 @media(max-width:640px){#modes{grid-template-columns:minmax(0,1fr);gap:8px}#modes button{padding:11px 14px;font-size:14px}#menu .lead{font-size:16px}#menu{background:linear-gradient(0deg,rgba(43,20,36,.92) 0,rgba(43,20,36,.8) 58%,transparent 84%)}}
+#zaksPanel{--zp-bg:var(--paper);--zp-ink:var(--ink);--zp-dim:var(--dim);--zp-line:rgba(43,20,36,.35);--zp-field:#fff;--zp-soft:rgba(43,20,36,.1);--zp-go:var(--lava);--zp-goink:var(--ink);--zp-bad:#a8231a;--zp-good:#0b776e;--zp-focus:var(--sea);--zp-head:"Rammetto One",Impact,sans-serif}
 </style>
 <canvas id="c"></canvas>
 <div id="vig"></div>
@@ -55,7 +57,7 @@ button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
     <button id="mI"><b>Impossible</b>1 life. Faster lava, less time, super rare lavaproof blocks.<u></u></button>
     <button id="mS"><b>Super Impossible</b><span></span><u></u></button>
   </div>
-  <div class="row"><button id="guide1">Guide and badges</button><p id="keys">WASD move, Shift run, Space jump, hold C to not fall off edges, hold left click to break, right click or F to place, 1 to 9 pick a block or bucket, E help people or fly, N start the lava early, P pause</p></div>
+  <div class="row"><button id="login" hidden>Log in</button><button id="guide1">Guide and badges</button><p id="keys">WASD move, Shift run, Space jump, hold C to not fall off edges, hold left click to break, right click or F to place, 1 to 9 pick a block or bucket, E help people or fly, N start the lava early, P pause</p></div>
 </div></section>
 
 <style>
@@ -148,6 +150,10 @@ body.fly #hot,body.fly #tip,body.fly #x{display:none}
 <section id="pause" class="over sheet" hidden><div><h2>Paused</h2><p>The lava is waiting for you.</p><div class="row"><button class="go" id="resume">Keep playing</button><button id="guide2">Guide and badges</button><button id="snd">Sound: on</button><button id="quit">Quit this game</button></div></div></section>
 <section id="end" class="over sheet" hidden><div><h2 id="endT">The lava won</h2><p id="eP"></p><div id="eStat"></div><p id="eB"></p><div class="row"><button class="go" id="again">Play again</button><button id="home">Pick a mode</button></div></div></section>
 
+<script src="/account/config.js"></script>
+<script src="/account/account.js"></script>
+<script src="/account/save.js"></script>
+<script src="/account/panel.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>
@@ -158,11 +164,12 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{co
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], fl=Math.floor;
 const calmMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ───────── saved things (this browser only) ───────── */
-const KEY='lavaSurvival1';
-let save={best:{},badges:{},open:false,mute:false};
-try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+/* ───────── saved things (in this browser, and in the player's account) ───────── */
+const book=ZaksSave({game:'lavasurvival',key:'lavaSurvival1',blank:()=>({best:{},badges:{},open:false,mute:false}),device:['mute'],
+  mix(a,b){const o={...a,best:{},badges:{},wins:{},open:!!(a.open||b.open)};for(const m in MODES){const x=(a.best||{})[m],y=(b.best||{})[m],w=Math.max((a.wins||{})[m]||0,(b.wins||{})[m]||0);if(x||y)o.best[m]=[0,1].map(i=>Math.max(+(x||[])[i]||0,+(y||[])[i]||0));if(w)o.wins[m]=w}
+    for(const[id]of BADGES)if((a.badges||{})[id]||(b.badges||{})[id])o.badges[id]=1;return o},
+  worth:d=>Object.keys(d.badges).length>0||Object.keys(d.best).length>0,busy:()=>G.on,changed(){if(!G.on&&!$('menu').hidden)menu()}});
+const save=book.data,store=book.keep;
 
 /* ───────── noise ───────── */
 const hash=(x,z)=>{let h=Math.imul(x,374761393)+Math.imul(z,668265263)+91|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -889,6 +896,7 @@ function step(dt,draw=true){
 function size(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?84:74;cam.updateProjectionMatrix();pts3.material.uniforms.sc.value=h*ratio*.65}
 addEventListener('resize',size);
 gen();for(let i=0;i<WW;i++)seaA[i]=ground[i]<=10?255:0;seaT.needsUpdate=true;size();scenery();for(let k=0;k<160;k++)tickLeaks();menu();for(let k=0;k<50;k++)parts(.12);buildSome(4000);
+ZaksPanel({button:$('login'),book,what:'best scores and badges',game:'Lava Survival'});
 if(navigator.webdriver)window.__lava={get G(){return G},get P(){return P},step,world,lav,st,ix,at,setI,get people(){return people},get flag(){return flag},setFlag,get groups(){return groups},get leaks(){return leaks},mine,lost,topS,ground,newGame,melt,startLeak,throwRock,use,setJob,get near(){return near},get home(){return home},save,B,hotI,keys,cam,R3,get wild(){return[wildLP,wildFL]},turn,place,dig,setSel:n=>{sel=n},press:(a,b)=>{mB=a;mP=b},caveFloor,chunks,get heli(){return heli},get parts(){return parts_},douse,aim,pour,getIn,getOut,riders,PAD,stop(){self.requestAnimationFrame=()=>0}};
 requestAnimationFrame(frame);
 }
