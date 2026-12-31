@@ -236,6 +236,7 @@
     }
     .section-title span { display: inline-block; color: var(--sun); text-shadow: 0 .09em 0 #050a20; }
     #about span { color: var(--sky); }
+    #videos span { color: var(--orange); }
     #stats span { color: var(--mint); }
     #donate span { color: var(--coral); }
 
@@ -324,6 +325,10 @@
     .game-card:nth-child(5n)   { --c: var(--orange); }
     .game-card:hover { transform: translateY(-10px) rotate(-1.5deg) scale(1.02); box-shadow: 0 10px 0 var(--c); }
     .game-card:nth-child(even):hover { transform: translateY(-10px) rotate(1.5deg) scale(1.02); }
+
+    /* ── VIDEOS: same cards, with a picture from the video on top ── */
+    .videos-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 420px)); justify-content: center; }
+    .videos-grid .card-banner { height: auto; aspect-ratio: 16 / 9; background-size: cover; background-position: center; align-items: flex-end; justify-content: flex-end; padding: 0 1rem .7rem; font-size: 3.4rem; }
 
     /* Cards and boxes pop in as you scroll */
     .wait { opacity: 0; transform: translateY(60px) scale(.85); }
@@ -508,6 +513,7 @@
 <nav>
   <a href="#about">👦 About Zak</a>
   <a href="#games">🕹️ Games</a>
+  <a href="#videos">🎬 Videos</a>
   <a href="#stats">📊 Fun Stats</a>
   <a href="#donate">💛 Support Us</a>
 </nav>
@@ -729,6 +735,27 @@
         <div class="card-desc">The volcano is waking up! Grab blocks, build up high, and save the people of the island before the lava rises. Can you fix the helicopter and escape? 🚁</div>
         <span class="card-cta">
           Play now <span class="card-arrow">→</span>
+        </span>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- ── VIDEOS ── -->
+  <div class="section-title" id="videos"><span>🎬 Watch Videos!</span></div>
+
+  <div class="games-grid videos-grid">
+
+    <!-- The Wiggly Line -->
+    <a class="game-card" href="https://zaksgames.com/wigglyline/" target="_blank" rel="noopener">
+      <div class="card-banner" style="background-image: url(/wigglyline/card.jpg);">
+        <span class="card-banner-emoji">▶️</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">The Wiggly Line 〰️</div>
+        <div class="card-desc">One chalk line can turn into anything: a fish, a rabbit, even a house that sneezes! But watch out for the grumpy eraser. It's Zak's cartoon in the style of the very first ones, from the 1900s. 🎹</div>
+        <span class="card-cta">
+          Watch now <span class="card-arrow">→</span>
         </span>
       </div>
     </a>
