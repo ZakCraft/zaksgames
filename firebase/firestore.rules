@@ -1,0 +1,122 @@
+rules_version = '2';
+
+// The rules for Zak's Games. Paste this whole file into
+// Firebase console > Firestore Database > Rules, then press Publish.
+//
+// Players can only open their own things. The only things other players can see are
+// - the Top Explorers board: a name made from a word list, and a number of stars
+// - a shared world, and only if they were given its secret 8-letter code
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function whole(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    function data() { return request.resource.data; }
+
+    // ---------- one player, shared by every game ----------
+    match /players/{uid} {
+      function good() {
+        return data().keys().hasOnly(['a', 'c', 'n', 'createdAt'])
+          && whole(data().a, 0, 31) && whole(data().c, 0, 31) && whole(data().n, 1, 99);
+      }
+      allow get: if me(uid);
+      allow create: if me(uid) && good() && data().createdAt == request.time;
+      allow update: if me(uid) && good() && data().createdAt == resource.data.createdAt;
+      allow delete: if me(uid);
+    }
+
+    // A locked box that only opens with the player's 16-letter secret code.
+    match /recovery/{name} {
+      function mine() { return request.auth != null && request.auth.token.email == name + '@players.zaksgames.com'; }
+      allow get: if true;
+      allow create, update: if mine() && data().keys().hasOnly(['iv', 'box'])
+        && data().iv is string && data().iv.size() < 40 && data().box is string && data().box.size() < 200;
+      allow delete: if mine();
+    }
+
+    // ---------- Cubeworks ----------
+    match /games/cubeworks {
+      // Badges, daily quests and stars
+      match /players/{uid} {
+        function daysPlaying() { return (request.time.toMillis() - getAfter(/databases/$(db)/documents/players/$(uid)).data.createdAt.toMillis()) / 86400000; }
+        function good() {
+          return data().keys().hasOnly(['badges', 'quests', 'counts', 'stars', 'board', 'at'])
+            && data().badges is list && data().badges.toSet().size() == data().badges.size()
+            && data().badges.hasOnly(['wood', 'table', 'stonepick', 'town', 'iron', 'glimmer', 'compass', 'vault', 'warden', 'dawn', 'queen',
+              'night', 'days10', 'fish10', 'pet', 'city', 'farm50', 'kill50', 'mine1000', 'place1000', 'depths', 'rider', 'megaboom', 'towns5', 'walk10k'])
+            && data().quests is list && data().quests.toSet().size() == data().quests.size()
+            && data().quests.size() <= 4000 && data().quests.size() <= 3 * (daysPlaying() + 2)
+            && data().stars == 10 * data().badges.size() + 5 * data().quests.size()
+            && data().counts is map && data().counts.size() <= 30
+            && data().board is bool && data().at == request.time;
+        }
+        allow get, delete: if me(uid);
+        allow create, update: if me(uid) && good();
+
+        // Five worlds for each player. Every save must build on the newest one (rev), so two devices can't wipe each other out.
+        match /worlds/{slot} {
+          function good() {
+            return slot in ['1', '2', '3', '4', '5']
+              && data().keys().hasOnly(['wid', 'name', 'mode', 'seed', 'days', 'goals', 'won', 'playMs', 'thumb', 'size', 'parts', 'zip', 'rev', 'pid', 'share', 'savedAt'])
+              && data().wid is string && data().wid.size() <= 24 && data().pid is string && data().pid.size() <= 24
+              && data().name is string && data().name.size() <= 24
+              && data().mode in ['survival', 'creative'] && data().seed is number && data().days is number && data().goals is number
+              && data().won is bool && data().playMs is number && data().zip is bool && data().size is int
+              && data().thumb is string && data().thumb.size() <= 30000
+              && whole(data().parts, 1, 4)
+              && data().share is string && data().share.size() <= 8;
+          }
+          function shared(code) { return existsAfter(/databases/$(db)/documents/games/cubeworks/shares/$(code)); }
+          allow get, list: if me(uid);
+          allow create: if me(uid) && good() && data().savedAt == request.time && data().rev == 1 && data().share == '';
+          allow update: if me(uid) && good() && (
+            // saving
+            (data().rev == resource.data.rev + 1 && data().savedAt == request.time && data().share == resource.data.share)
+            // starting or stopping sharing
+            || (data().diff(resource.data).affectedKeys().hasOnly(['share']) && (resource.data.share == '' || !shared(resource.data.share)))
+            || data().diff(resource.data).affectedKeys().size() == 0);
+          allow delete: if me(uid) && (resource == null || resource.data.share == '' || !shared(resource.data.share));
+
+          match /parts/{i} {
+            allow get, list, delete: if me(uid);
+            allow create, update: if me(uid) && slot in ['1', '2', '3', '4', '5'] && i in ['0', '1', '2', '3']
+              && data().keys().hasOnly(['d', 'rev']) && data().d is bytes && data().d.size() <= 900000
+              && data().rev == getAfter(/databases/$(db)/documents/games/cubeworks/players/$(uid)/worlds/$(slot)).data.rev;
+          }
+        }
+      }
+
+      // Top Explorers: only players who asked to be on it
+      match /board/{uid} {
+        function mine() { return getAfter(/databases/$(db)/documents/games/cubeworks/players/$(uid)).data; }
+        function who() { return getAfter(/databases/$(db)/documents/players/$(uid)).data; }
+        allow get: if request.auth != null;
+        allow list: if request.auth != null && request.query.limit <= 25;
+        allow create, update: if me(uid) && data().keys().hasOnly(['a', 'c', 'n', 'stars'])
+          && mine().board == true && data().stars == mine().stars
+          && data().a == who().a && data().c == who().c && data().n == who().n;
+        allow delete: if me(uid);
+      }
+
+      // A copy of a world that friends can visit. It can't be found without its code.
+      match /shares/{code} {
+        function world() { return getAfter(/databases/$(db)/documents/games/cubeworks/players/$(request.auth.uid)/worlds/$(data().slot)).data; }
+        allow get: if true;
+        allow create, update: if request.auth != null && code.matches('^[A-HJKMNP-TV-Z2-9]{8}$')
+          && data().keys().hasOnly(['uid', 'slot', 'mode', 'parts', 'zip', 'at'])
+          && data().uid == request.auth.uid && (resource == null || resource.data.uid == request.auth.uid)
+          && data().slot in ['1', '2', '3', '4', '5'] && world().share == code
+          && data().mode in ['survival', 'creative'] && whole(data().parts, 1, 4) && data().zip is bool && data().at == request.time;
+        allow delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+
+        match /parts/{i} {
+          allow get: if true;
+          allow create, update: if request.auth != null && i in ['0', '1', '2', '3']
+            && data().keys().hasOnly(['d']) && data().d is bytes && data().d.size() <= 900000
+            && getAfter(/databases/$(db)/documents/games/cubeworks/shares/$(code)).data.uid == request.auth.uid;
+          allow delete: if request.auth != null
+            && (resource == null || get(/databases/$(db)/documents/games/cubeworks/shares/$(code)).data.uid == request.auth.uid);
+        }
+      }
+    }
+  }
+}

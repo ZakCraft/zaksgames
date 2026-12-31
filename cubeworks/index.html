@@ -149,12 +149,14 @@
   .alabel { font-size: 15px; color: #555; }
   #savedMsg { height: 22px; font-size: 20px; color: #a0ffa0; }
 </style>
+<link rel="stylesheet" href="menus.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div id="hud">
   <div id="ver" class="t">Cubeworks '12</div>
+  <div id="saveNote" class="t" role="status"></div>
   <div id="underwater"></div>
   <div id="cross"></div>
   <div id="debug" class="t"></div>
@@ -186,18 +188,21 @@
 <div id="exitHint" class="t" style="position:fixed;left:12px;top:10px;font-size:20px;color:#fff;text-shadow:2px 2px 0 #000;z-index:30;pointer-events:none;opacity:0;transition:opacity 1s">Press Esc or P to pause and exit</div>
 <div id="title" class="screen dirtbg">
   <div id="logo"><h1>CUBEWORKS</h1><div class="sub t">CLASSIC &middot; EST. 2012</div><div id="splash"></div></div>
-  <button class="btn" id="bContinue">Continue World</button>
-  <button class="btn" id="bPlay">Create New World</button>
-  <button class="btn" id="bHelp">Controls</button>
-  <button class="btn" id="bExit">Exit Game</button>
+  <button class="btn" id="bContinue" style="display:none">Continue World</button>
+  <button class="btn" id="bPlay">My Worlds</button>
+  <div class="row"><button class="btn" id="bBadges">Badges &amp; Quests</button><button class="btn" id="bTop">Top Explorers</button></div>
+  <div class="row"><button class="btn" id="bHelp">Controls</button><button class="btn" id="bExit">Exit Game</button></div>
   <div id="savedMsg" class="t"></div>
-  <div class="foot l t">Cubeworks Classic 2.5</div>
+  <button class="chip t" id="bAccount" hidden></button>
+  <div class="foot l t">Cubeworks Classic 3.0</div>
   <div class="foot r t">A blocky little world</div>
 </div>
 
 <div id="newworld" class="screen dirtbg">
   <h2 class="t">Create New World</h2>
-  <div class="lbl t">Seed for the World Generator</div>
+  <label class="lbl t" for="nameIn">World name</label>
+  <input class="seed" id="nameIn" maxlength="24" placeholder="New World" autocomplete="off">
+  <label class="lbl t" for="seedIn">Seed for the World Generator</label>
   <input class="seed" id="seedIn" maxlength="32" placeholder="">
   <div class="lbl t">Leave blank for a random seed</div>
   <button class="btn" id="bNewMode" style="margin-top:16px">Game Mode: Survival</button>
@@ -223,7 +228,9 @@
   <div class="row"><button class="btn" id="bSound"></button><button class="btn" id="bMusic"></button></div>
   <div class="row"><button class="btn" id="bMode"></button><button class="btn" id="bDiff"></button></div>
   <div class="row"><button class="btn" id="bGfx"></button><button class="btn" id="bPauseHelp">Controls</button></div>
+  <div class="row"><button class="btn" id="bPauseBadges">Badges &amp; Quests</button><button class="btn" id="bPhoto">Take a Photo</button></div>
   <button class="btn" id="bQuit" style="margin-top:18px">Save and Exit Game</button>
+  <div class="t" id="pauseSaved"></div>
 </div>
 
 <div id="inv" class="screen dim">
@@ -312,13 +319,19 @@
     <tr><td>F</td><td>Change render distance</td></tr>
     <tr><td>Survival</td><td>Punch a tree for logs, make planks, a Crafting Table, then a wooden pickaxe. Cook meat in a Furnace. Gloomlings come out in the dark, so light up your base!</td></tr>
     <tr><td>Tips</td><td>Caves are dark: bring torches! Water and lava flow; when they meet they make stone, cobblestone or obsidian. Sand and gravel fall.</td></tr>
+    <tr><td>F2</td><td>Take a photo of your world</td></tr>
     <tr><td>F3 or `</td><td>Debug info</td></tr>
-    <tr><td>Esc or P</td><td>Pause menu (your world auto-saves). Click "Save and Exit Game" to leave.</td></tr>
+    <tr><td>Esc or P</td><td>Pause menu (your world saves by itself). Click "Save and Exit Game" to leave.</td></tr>
   </table></div>
   <button class="btn" id="bHelpBack" style="margin-top:10px;flex-shrink:0">Done</button>
   <div class="t" style="font-size:18px;color:#a0a0a0">Scroll to see everything. Press Esc to go back.</div>
 </div>
 
+<script src="/account/config.js"></script>
+<script src="/account/account.js"></script>
+<script src="js/store.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/progress.js"></script>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -2723,7 +2736,7 @@ function craft(rec) {
   r.forEach(([id, n]) => removeItem(id, n));
   const left = addItem(rec.out[0], rec.out[1]);
   if (left) spawnDrop(rec.out[0], left, P.pos.x, P.pos.y + 1, P.pos.z);
-  snd(rec.st === 'furnace' ? 'smelt' : 'craft');
+  snd(rec.st === 'furnace' ? 'smelt' : 'craft'); track(rec.st === 'furnace' ? 'smelt' : 'craft');
   return true;
 }
 
@@ -2842,7 +2855,7 @@ function tryEat() {
   if (S.eatCD > 0) return true;
   const f = ITEMS[s.id].food; S.food = Math.min(20, S.food + f); S.sat = Math.min(S.food, S.sat + f * 0.6); S.eatCD = 0.6;
   snd('eat'); if (S.food >= 20) setTimeout(() => snd('burp'), 500);
-  useHeld(1); swing = 1; return true;
+  useHeld(1); swing = 1; track('eat'); return true;
 }
 
 // =================== HUD ===================
@@ -3191,7 +3204,7 @@ function hitMob(m) {
   if (t && toolOf(t)) damageTool();
 }
 function killMob(i) {
-  const m = mobs[i]; mobSound(m, 'death'); if (m.def.folk) folkDied(m); if (m.def.hostile) stats.kills++; if (m.def.boss) onBossKilled(m);
+  const m = mobs[i]; mobSound(m, 'death'); if (m.def.folk) folkDied(m); if (m.def.hostile) { stats.kills++; track('kill'); } if (m.def.boss) onBossKilled(m);
   for (let k = 0; k < 10; k++) { const pp = new THREE.Vector3(m.pos.x, m.pos.y + m.h / 2, m.pos.z); burstAt(pp, m.def.hostile ? [0.3, 0.2, 0.4] : [0.9, 0.9, 0.9]); }
   if (mode === 'survival' && !m.baby) for (const [id, a, b] of m.def.drops) { const n = a + Math.floor(Math.random() * (b - a + 1)); if (n) spawnDrop(id, n, m.pos.x, m.pos.y + 0.5, m.pos.z); }
   removeMob(i);
@@ -3359,10 +3372,11 @@ function useBedroll(x, y, z) {
   sleepT = 2.2; snd('sleep'); state = 'sleeping'; if (document.pointerLockElement) document.exitPointerLock();
   P.pos.set(x + 0.5, y + 0.6, z + 0.5); P.vel.set(0, 0, 0);
 }
+function newDay() { stats.days++; track('day'); }
 function sleepTick(dt) {
   if (state !== 'sleeping') return;
   sleepT -= dt; $('sleep').style.opacity = Math.min(1, (2.2 - sleepT) / 1.2);
-  if (sleepT <= 0) { dayTime = 0.01; settleOnGround(); state = 'ready'; show('ready'); $('readyMsg').textContent = 'Good morning! Your spawn point is set at your bedroll.'; $('sleep').style.opacity = 0; saveWorld(); }
+  if (sleepT <= 0) { dayTime = 0.01; newDay(); settleOnGround(); state = 'ready'; show('ready'); $('readyMsg').textContent = 'Good morning! Your spawn point is set at your bedroll.'; $('sleep').style.opacity = 0; saveWorld(); }
 }
 
 // =================== HELD ITEM ===================
@@ -3902,7 +3916,7 @@ function feedMob(m) {
   const fav = FAVE[m.type]; const s = held();
   if (!fav || !s || s.id !== fav || m.def.hostile) return false;
   if (m.baby) { m.growT = Math.max(0, (m.growT || 0) - 60); } else if ((m.breedCD || 0) > 0) { toast(m.def.name + ' is not ready yet'); return true; } else { m.love = 30; }
-  m.hp = Math.min(m.def.hp, m.hp + 2); hearts(m); mobSound(m, 'idle'); useHeld(1); swing = 1;
+  m.hp = Math.min(m.def.hp, m.hp + 2); hearts(m); mobSound(m, 'idle'); useHeld(1); swing = 1; track('feed');
   return true;
 }
 function makeBaby(a, b) {
@@ -4087,7 +4101,7 @@ function doTrade(o) {
   for (const [id, n] of o.give) if (countItem(id) < n) return false;
   o.give.forEach(([id, n]) => removeItem(id, n));
   const left = addItem(o.get[0], o.get[1]); if (left) spawnDrop(o.get[0], left, P.pos.x, P.pos.y + 1, P.pos.z);
-  snd('craft'); if (trader) { mobSound(trader, 'idle'); hearts(trader); }
+  track('trade'); snd('craft'); if (trader) { mobSound(trader, 'idle'); hearts(trader); }
   return true;
 }
 function buildTradeList(container) {
@@ -4292,7 +4306,7 @@ const goalsDone = new Set();
 let victoryShown = false, goalT = 0;
 function noteGoal(id) {
   if (goalsDone.has(id)) return;
-  goalsDone.add(id); const g = GOALS.find(q => q[0] === id);
+  goalsDone.add(id); if (mode === 'survival') Progress.badge(id); const g = GOALS.find(q => q[0] === id);
   if (g && mode === 'survival') { toast('Goal complete: ' + g[1]); snd('sleep'); }
   if (id === 'dawn' && !victoryShown) showVictory();
 }
@@ -4300,7 +4314,8 @@ function goalTick(dt) {
   stats.playMs += dt * 1000;
   goalT -= dt; if (goalT > 0) return; goalT = 1;
   for (const [id, , test] of GOALS) if (!goalsDone.has(id) && test()) noteGoal(id);
-  if (lastTown) stats.towns.add(lastTown.name);
+  if (lastTown && !stats.towns.has(lastTown.name)) { stats.towns.add(lastTown.name); track('town'); }
+  const w = goalTick.at; if (w && P.onGround && !P.riding) { const d = Math.hypot(P.pos.x - w[0], P.pos.z - w[1]); if (d > 0.5 && d < 12) track('walk', d); } goalTick.at = [P.pos.x, P.pos.z];
 }
 function showVictory() {
   victoryShown = true; saveWorld();
@@ -4409,7 +4424,7 @@ function rayVehicle(o, d, maxD) {
   }
   return best ? { v: best, t: bt } : null;
 }
-function mount(v) { P.riding = v; P.fly = false; P.vel.set(0, 0, 0); toast('Press Shift to get out'); }
+function mount(v) { track('ride'); P.riding = v; P.fly = false; P.vel.set(0, 0, 0); toast('Press Shift to get out'); }
 function dismount() {
   const v = P.riding; P.riding = null; if (!v) return;
   for (const [dx, dz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0, 0]]) { if (!collides(v.pos.x + dx, v.pos.y + 0.3, v.pos.z + dz)) { P.pos.set(v.pos.x + dx, v.pos.y + 0.3, v.pos.z + dz); break; } }
@@ -4511,7 +4526,7 @@ function usePortal(px, py, pz) {
   travel(toDepths ? px + DEPTHS_X : px - DEPTHS_X, pz, toDepths);
 }
 function travel(tx, tz, toDepths) {
-  travelling = true; state = 'loading'; show('loading'); if (document.pointerLockElement) document.exitPointerLock();
+  if (toDepths) track('depths'); travelling = true; state = 'loading'; show('loading'); if (document.pointerLockElement) document.exitPointerLock();
   if (P.riding) dismount();
   $('loadtitle').textContent = toDepths ? 'Entering the Crystal Depths' : 'Returning to the surface'; $('loadsub').textContent = ''; $('bar').style.width = '0%';
   snd('sleep'); snd('orb');
@@ -4686,7 +4701,7 @@ function reelIn() {
     const p = b.mesh.position; for (let k = 0; k < 6; k++) burstAt(p.clone(), [0.6, 0.75, 1]);
     // the catch flies straight back to you
     spawnDrop(id, n, P.pos.x, P.pos.y + 1.2, P.pos.z); const d = drops[drops.length - 1]; d.v.set(0, 1, 0); d.age = 0.4;
-    snd('splash', p.x, p.y, p.z, 0.6); if (id !== 141) toast('Treasure! ' + nameOf(id)); damageTool(); exhaust(0.1);
+    snd('splash', p.x, p.y, p.z, 0.6); if (id !== 141) toast('Treasure! ' + nameOf(id)); else track('fish'); damageTool(); exhaust(0.1);
   }
   scene.remove(b.mesh, b.line); bobber = null; swing = 1;
 }
@@ -4825,7 +4840,7 @@ function toggleBigMap() {
 function tryTame(m) {
   const fav = FAVE[m.type]; const s = held();
   if (!fav || !s || s.id !== fav || m.def.hostile || m.def.folk || m.pet) return false;
-  if (Math.random() < 0.4) { m.pet = true; m.sitting = false; addCollar(m); hearts(m); hearts(m); toast('Your ' + m.def.name + ' is now your pet! Right-click with an empty hand to make it sit or follow.'); useHeld(1); mobSound(m, 'idle'); swing = 1; return true; }
+  if (Math.random() < 0.4) { track('pet'); track('feed'); m.pet = true; m.sitting = false; addCollar(m); hearts(m); hearts(m); toast('Your ' + m.def.name + ' is now your pet! Right-click with an empty hand to make it sit or follow.'); useHeld(1); mobSound(m, 'idle'); swing = 1; return true; }
   return false;
 }
 function addCollar(m) {
@@ -5109,7 +5124,7 @@ function buildTick(dt) {
 
 // ---------- becoming a city ----------
 function becomeCity(t, L) {
-  L.city = 1; t.name = t.baseName + ' City';
+  L.city = 1; t.name = t.baseName + ' City'; track('city');
   bigToast(t.baseName + ' is now a CITY!');
   snd('sleep'); setTimeout(() => snd('orb'), 500);
   toast(totalFolk(L) + ' Hearthfolk live here. Watch them build their city!');
@@ -5465,7 +5480,7 @@ function breakBlock() {
   if (id === SIGN) { signs.delete(keyOf(x, y, z)); refreshSignMesh(keyOf(x, y, z)); }
   if (id === CHEST || id === DROPPER || id === PLANTER) { const k = x + ',' + y + ',' + z; if (!containers.has(k) && townChests.has(k)) containers.set(k, townLoot(k, townChests.get(k))); const box = containers.get(k); if (box) { box.forEach(s => s && spawnDrop(s.id, s.n, x + 0.5, y + 0.5, z + 0.5, true, s.d)); containers.delete(k); } }
   blockSound(id, 'break', x, y, z);
-  setBlock(x, y, z, 0);
+  setBlock(x, y, z, 0); track('mine'); if (LOGS.includes(id)) track('log'); if (id === WHEAT && meta >= 7) track('wheat');
   if (mode === 'survival') { onBlockBroken(x, y, z, id, false, meta); if (BL[id].hard > 0 && toolOf(held())) damageTool(); exhaust(0.025); }
   flushDirtyNear();
   swing = 1;
@@ -5496,7 +5511,7 @@ function useBlock() {
     if (id === PLANTER) { const k = keyOf(x, y, z); if (!containers.has(k)) containers.set(k, new Array(27).fill(null)); openInventory('chest', containers.get(k), 'Planter (put Seeds in, then power it)'); return; }
     if (id === TIMER) { const m = getMeta(x, y, z), n = (((m >> 1) & 3) + 1) & 3; setBlock(x, y, z, TIMER, (m & 1) | (n << 1)); timers.delete(keyOf(x, y, z)); toast('Timer: every ' + TIMER_SECS[n] + ' second' + (TIMER_SECS[n] === 1 ? '' : 's')); snd('click'); return; }
     if (id === DROPPER) { const k = keyOf(x, y, z); if (!containers.has(k)) containers.set(k, new Array(27).fill(null)); openInventory('chest', containers.get(k), 'Item Dropper (power it to drop an item)'); return; }
-    if (BOOM_POWER[id] && held() && (held().id === TORCH || held().id === CTORCH_ON)) { primeBoom(x, y, z); swing = 1; return; }
+    if (BOOM_POWER[id] && held() && (held().id === TORCH || held().id === CTORCH_ON)) { if (id === MEGA_BOOM || id === MEGAMEGA_BOOM) track('megaboom'); primeBoom(x, y, z); swing = 1; return; }
     if (id === LEVER) { const m = getMeta(x, y, z); setBlock(x, y, z, LEVER, m ^ 1); flushDirtyNear(); snd('lever', x + 0.5, y, z + 0.5); swing = 1; return; }
     if (id === BUTTON) { setBlock(x, y, z, BUTTON, 1); buttons.set(keyOf(x, y, z), 1.0); flushDirtyNear(); snd('button', x + 0.5, y, z + 0.5); swing = 1; return; }
     if (id === DOOR) {
@@ -5550,7 +5565,7 @@ function placeBlock() {
   if (id === SIGN) setTimeout(() => editSign(x, y, z), 60);
   if (id === RAIL) railRefresh(x, y, z);
   if (id === DAWN) { heartsPlaced.add(x + ',' + y + ',' + z); toast('The Heart of Dawn keeps monsters away from here'); }
-  flushDirtyNear(); useHeld(1);
+  flushDirtyNear(); useHeld(1); track('place');
   if (FLUID[id]) snd(id === LAVA ? 'lavaPop' : 'splash', x + 0.5, y + 0.5, z + 0.5, 0.6); else blockSound(id, 'place', x, y, z); swing = 1;
 }
 
@@ -5576,19 +5591,27 @@ function settleOnGround() {
 function respawn() { P.pos.set(spawnPt[0], spawnPt[1], spawnPt[2]); settleOnGround(); P.fly = false; S.peakY = null; }
 
 // ---------- save / load ----------
-const SAVE_KEY = 'cubeworks12_world_v3'; // v5 data is stored here too (old saves upgrade on load)
-function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+// Worlds are kept by js/worlds.js: on this device first, then in the player's account.
+let worldVisited = false; // a copy of a friend's world: fun to explore, but badges and quests don't count
 let saveTimer = null;
-function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveWorld, 4000); }
-function saveWorld() {
-  if (state === 'title' || state === 'loading') return false;
-  try {
-    const e = {}; edits.forEach((m, key) => { const a = []; m.forEach((v, k) => a.push(k, v)); e[key] = a; });
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ seed, e, p: [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, pitch: P.pitch, t: dayTime, inv, slot, fly: P.fly, sp: spawnPt, mode, difficulty, st: { hp: S.hp, food: S.food, sat: S.sat }, ver: 5, box: [...containers].map(([k, v]) => [k, v]), crops: [...crops], circ: [...circuit], goals: [...goalsDone], vaults: [...defeatedVaults], hearts: [...heartsPlaced], won: victoryShown, signs: [...signs], thrones: [...defeatedThrones], life: lifeSave(), weather: [weather.kind, weather.t], pets: mobs.filter(m => m.pet).map(m => [m.type, m.pos.x, m.pos.y, m.pos.z, m.baby ? 1 : 0, m.sitting ? 1 : 0]), veh: vehicles.map(v => [v.kind, v.pos.x, v.pos.y, v.pos.z, v.yaw]), stats: { kills: stats.kills, days: stats.days, bosses: stats.bosses, towns: [...stats.towns], playMs: stats.playMs } }));
-    return true;
-  } catch (err) { return false; }
+function saveSoon() { if (!saveTimer) saveTimer = setTimeout(saveWorld, 4000); }
+function worldData() {
+  const e = {}; edits.forEach((m, key) => { const a = []; m.forEach((v, k) => a.push(k, v)); e[key] = a; });
+  return { seed, e, p: S.dead ? [...spawnPt] : [P.pos.x, P.pos.y, P.pos.z], yaw: P.yaw, pitch: P.pitch, t: dayTime, inv, slot, fly: P.fly, sp: spawnPt, mode, difficulty, st: S.dead ? { hp: 20, food: 20, sat: 5 } : { hp: S.hp, food: S.food, sat: S.sat }, ver: 5, box: [...containers].map(([k, v]) => [k, v]), crops: [...crops], circ: [...circuit], goals: [...goalsDone], vaults: [...defeatedVaults], hearts: [...heartsPlaced], won: victoryShown, signs: [...signs], thrones: [...defeatedThrones], life: lifeSave(), weather: [weather.kind, weather.t], pets: mobs.filter(m => m.pet).map(m => [m.type, m.pos.x, m.pos.y, m.pos.z, m.baby ? 1 : 0, m.sitting ? 1 : 0]), veh: vehicles.map(v => [v.kind, v.pos.x, v.pos.y, v.pos.z, v.yaw]), stats: { kills: stats.kills, days: stats.days, bosses: stats.bosses, towns: [...stats.towns], playMs: stats.playMs }, drops: drops.slice(-200).map(d => [d.id, d.n, d.obj.position.x, d.obj.position.y, d.obj.position.z, d.d ?? null]), visited: worldVisited ? 1 : undefined };
 }
-function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+// Saves the world. withPicture also takes a small photo for the My Worlds list. Gives back a promise: true if it was saved.
+function saveWorld(withPicture) {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (state === 'title' || state === 'loading') return Promise.resolve(false);
+  try { return Worlds.save(worldData(), withPicture === true ? snapshot(160, 100).toDataURL('image/jpeg', 0.6) : ''); } catch (err) { console.error(err); return Promise.resolve(false); }
+}
+// Draws the view again without your hand, and copies it onto a small canvas.
+function snapshot(w, h) {
+  const on = [hand.visible, sel.visible]; hand.visible = sel.visible = false; renderer.render(scene, camera); [hand.visible, sel.visible] = on;
+  const c = document.createElement('canvas'), W = canvas.width, H2 = canvas.height; c.width = w || W; c.height = h || H2;
+  const k = Math.min(W / c.width, H2 / c.height); c.getContext('2d').drawImage(canvas, (W - c.width * k) / 2, (H2 - c.height * k) / 2, c.width * k, c.height * k, 0, 0, c.width, c.height);
+  return c;
+}
 
 // ---------- UI ----------
 let toastT = 0;
@@ -5604,7 +5627,7 @@ function requestLock() {
 }
 function play() { state = 'playing'; show(''); $('hud').style.display = 'block'; invChanged(); requestLock(); touchUI(isTouch); exitHint(); }
 function exitHint() { const el = $('exitHint'); el.textContent = isTouch ? 'Tap II to pause and exit' : 'Press Esc or P to pause and exit'; el.style.opacity = 1; clearTimeout(exitHint.t); exitHint.t = setTimeout(() => el.style.opacity = 0, 6000); }
-function pause() { if (state !== 'playing') return; state = 'paused'; show('pause'); applySettings(); saveWorld(); touchUI(false); }
+function pause() { if (state !== 'playing') return; state = 'paused'; show('pause'); applySettings(); saveWorld(true); touchUI(false); }
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   if (locked) { fallback = false; lockWorked = true; $('fbnote').style.display = 'none'; }
@@ -5631,10 +5654,11 @@ canvas.addEventListener('mousedown', e => {
   else if (e.button === 1 && target && mode === 'creative') { e.preventDefault(); let i = inv.slice(0, 9).findIndex(s => s && s.id === target.id); if (i >= 0) selectSlot(i); else { inv[slot] = { id: target.id, n: 1 }; selectSlot(slot); } }
 });
 document.addEventListener('mouseup', e => { if (e.button === 0) breakHeld = false; if (e.button === 2) placeHeld = false; });
-document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 document.addEventListener('wheel', e => { if (state === 'playing') selectSlot(slot + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'F2' && (state === 'playing' || state === 'paused')) { e.preventDefault(); takePhoto(); return; }
   if (e.code === 'Escape' && $('help').style.display === 'flex') { e.preventDefault(); $('bHelpBack').click(); return; }
   if (state === 'inventory' && (e.code === 'KeyE' || e.code === 'Escape')) { e.preventDefault(); closeInventory(); return; }
   if (state === 'journal' && (e.code === 'KeyJ' || e.code === 'Escape')) { e.preventDefault(); play(); return; }
@@ -5690,7 +5714,7 @@ function startWorld(newSeed, save, newMode) {
   $('loadtitle').textContent = 'Generating level'; $('loadsub').textContent = 'Building terrain'; $('bar').style.width = '0%';
   setTimeout(() => {
     clearWorld();
-    seed = newSeed;
+    seed = newSeed; worldVisited = !!(save && save.visited);
     if (save && save.e) for (const key in save.e) { const m = new Map(); const a = save.e[key]; for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); edits.set(+key, m); }
     drawClouds();
     resetStats(); cursor = null;
@@ -5705,7 +5729,8 @@ function startWorld(newSeed, save, newMode) {
       if (save.crops) save.crops.forEach(k => crops.add(k));
       if (save.circ) save.circ.forEach(k => circuit.add(k)); circuitDirty = true;
       if (save.goals) save.goals.forEach(g => goalsDone.add(g)); if (save.vaults) save.vaults.forEach(k => defeatedVaults.add(k)); if (save.hearts) save.hearts.forEach(k => heartsPlaced.add(k));
-      victoryShown = !!save.won; pendingVehicles = save.veh || []; pendingPets = save.pets || [];
+      victoryShown = !!save.won; pendingVehicles = save.veh || []; pendingPets = save.pets || []; pendingDrops = save.drops || [];
+      if (!(S.hp > 0)) { resetStats(); P.pos.set(spawnPt[0], spawnPt[1], spawnPt[2]); }
       if (save.signs) save.signs.forEach(([k, t]) => signs.set(k, t)); if (save.thrones) save.thrones.forEach(k => defeatedThrones.add(k)); lifeLoad(save.life); if (save.weather) { weather.kind = save.weather[0]; weather.t = save.weather[1]; weather.power = weather.kind === 'clear' ? 0 : 1; } if (save.stats) { Object.assign(stats, save.stats); stats.towns = new Set(save.stats.towns || []); }
     } else {
       P.pos.set(spawnPt[0], spawnPt[1], spawnPt[2]); P.yaw = Math.PI * 0.25; P.pitch = -0.15; dayTime = 0.03; P.fly = false;
@@ -5722,7 +5747,8 @@ function startWorld(newSeed, save, newMode) {
       else {
         if (!save || !save.p) { settleOnGround(); spawnPt = [P.pos.x, P.pos.y, P.pos.z]; }
         S.peakY = null; invChanged(); state = 'ready'; for (const [k, x, y, z, yaw] of pendingVehicles) spawnVehicle(k, x, y, z, yaw); pendingVehicles = [];
-        for (const [t, x, y, z, baby, sit] of pendingPets) { const m = spawnMob(t, x, y, z); m.pet = true; m.sitting = !!sit; addCollar(m); if (baby) setBaby(m, true); } pendingPets = []; saveWorld(); show('ready'); $('hud').style.display = 'block';
+        for (const [t, x, y, z, baby, sit] of pendingPets) { const m = spawnMob(t, x, y, z); m.pet = true; m.sitting = !!sit; addCollar(m); if (baby) setBaby(m, true); } pendingPets = [];
+        for (const [id, n, x, y, z, d] of pendingDrops) { spawnDrop(id, n, x, y, z, false, d ?? undefined); drops[drops.length - 1].v.set(0, 0, 0); } pendingDrops = []; saveWorld(); show('ready'); $('hud').style.display = 'block';
         $('readyMsg').textContent = mode === 'survival' ? 'Survival: punch trees, craft tools, survive the night!' : 'Creative: build anything!';
       }
     };
@@ -5757,7 +5783,7 @@ function frame() {
     survivalTick(dt);
   }
   if (live) {
-    const before = dayTime; dayTime = (dayTime + dt / DAY_LEN) % 1; if (dayTime < before) stats.days++;
+    const before = dayTime; dayTime = (dayTime + dt / DAY_LEN) % 1; if (dayTime < before) newDay();
     runTicks(dt);
     updateMobs(dt, day); spawnTick(dt, day);
     updateDrops(dt, day); cropTick(dt); circuitTick(dt); updateThorns(dt); ambienceTick(dt); updateBooms(dt); townTick(dt); bossTick(dt); goalTick(dt); machineTick(dt); vehicleTick(dt, day); fishingTick(dt); signTick(dt, day); weatherTick(dt, day); queenTick(dt);
@@ -5838,15 +5864,11 @@ function frame() {
 }
 
 // ---------- menus ----------
-let newMode = 'survival', pendingVehicles = [], pendingPets = [];
+let newMode = 'survival', pendingVehicles = [], pendingPets = [], pendingDrops = [];
 function randomSeed() { return (Math.random() * 2147483646 | 0) + 1; }
 function seedFromText(t) { t = (t || '').trim(); if (!t) return randomSeed(); if (/^-?\d+$/.test(t)) return (Math.abs(+t) % 2147483646) + 1; let h = 7; for (const ch of t) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 2147483646) + 1; }
 function refreshNewMode() { $('bNewMode').textContent = 'Game Mode: ' + (newMode === 'survival' ? 'Survival' : 'Creative'); $('modeHint').textContent = newMode === 'survival' ? 'Gather blocks, craft tools, stay fed and survive the Gloomlings at night.' : 'Unlimited blocks, fly with a double-jump, nothing can hurt you.'; }
-$('bPlay').onclick = () => { audio(); startTitleMusic(); snd('click'); show('newworld'); $('seedIn').value = ''; refreshNewMode(); };
 $('bNewMode').onclick = () => { newMode = newMode === 'survival' ? 'creative' : 'survival'; refreshNewMode(); };
-$('bCreate').onclick = () => { startWorld(seedFromText($('seedIn').value), null, newMode); };
-$('bNewBack').onclick = () => show('title');
-$('bContinue').onclick = () => { audio(); snd('click'); const s = loadSave(); if (s) startWorld(s.seed, s); };
 $('bHelp').onclick = () => { audio(); startTitleMusic(); snd('click'); show('help'); };
 function startTitleMusic() { if (!music.playing && music.next === 0) startMusicSoon(0.5); }
 document.addEventListener('mousedown', () => { if (state === 'title' && audio()) startTitleMusic(); }, { once: true });
@@ -5868,18 +5890,15 @@ $('bMode').onclick = () => { mode = mode === 'survival' ? 'creative' : 'survival
 $('bGfx').onclick = () => { settings.fast = !settings.fast; applySettings(); };
 $('bDiff').onclick = () => { difficulty = difficulty === 'normal' ? 'peaceful' : 'normal'; applySettings(); };
 $('bPauseHelp').onclick = () => show('help');
-$('bExit').onclick = () => { try { if (state !== 'title' && typeof seed !== 'undefined') saveWorld(); } catch (e) { } if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); show('bye'); };
-$('bByeBack').onclick = () => { refreshTitle(); show('title'); };
-$('bQuit').onclick = () => { const ok = saveWorld(); state = 'title'; $('hud').style.display = 'none'; refreshTitle(); show('title'); $('savedMsg').textContent = ok ? 'World saved.' : ''; };
-function refreshTitle() { $('bContinue').style.display = hasSave() ? 'block' : 'none'; }
-const SPLASHES = ['Hearthfolk babies!', 'Grow a city!', 'MEGA MEGA BOOM!', 'Seven sizes of BOOM!', 'Gone fishing!', 'Beware the Shardqueen!', 'Now with weather!', 'Tame a pet!', 'Find the Crystal Depths!', 'Ride the rails!', 'Build a tunnel drill!', 'Defeat the Gloomwarden!', 'Find the Heart of Dawn!', 'Now with towns!', 'Say hi to the Hearthfolk!', 'BOOM!', 'Now with machines!', 'Beware the Thornling!', 'Pull the lever!', 'Now with farming!', 'Find the Glimmer!', 'Sleep tight!', 'Stairs at last!', 'Now with survival!', 'Six biomes!', 'Watch out for Gloomlings!', 'Pet a Woolback!', 'Puffbirds!', 'Craft a pickaxe!', 'Now with caves!', 'Endless worlds!', 'Water flows!', 'Bring a torch!', 'Lava is hot!', 'Square sun!', 'It\'s 2012 again!', 'Hand-generated textures!', 'Mossbacks are slow!'];
+const SPLASHES = ['Now with badges!', 'Your worlds, anywhere!', 'Visit a friend\'s world!', 'Say cheese!', 'Hearthfolk babies!', 'Grow a city!', 'MEGA MEGA BOOM!', 'Seven sizes of BOOM!', 'Gone fishing!', 'Beware the Shardqueen!', 'Now with weather!', 'Tame a pet!', 'Find the Crystal Depths!', 'Ride the rails!', 'Build a tunnel drill!', 'Defeat the Gloomwarden!', 'Find the Heart of Dawn!', 'Now with towns!', 'Say hi to the Hearthfolk!', 'BOOM!', 'Now with machines!', 'Beware the Thornling!', 'Pull the lever!', 'Now with farming!', 'Find the Glimmer!', 'Sleep tight!', 'Stairs at last!', 'Now with survival!', 'Six biomes!', 'Watch out for Gloomlings!', 'Pet a Woolback!', 'Puffbirds!', 'Craft a pickaxe!', 'Now with caves!', 'Endless worlds!', 'Water flows!', 'Bring a torch!', 'Lava is hot!', 'Square sun!', 'It\'s 2012 again!', 'Hand-generated textures!', 'Mossbacks are slow!'];
 $('splash').textContent = SPLASHES[Math.random() * SPLASHES.length | 0];
 (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(tileCanvas[T.dirt_tile_bg], 0, 0); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, 16, 16); document.documentElement.style.setProperty('--dirt', 'url(' + c.toDataURL() + ')'); })();
 (() => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(tileCanvas[T.stone], 0, 0); document.documentElement.style.setProperty('--stone', 'url(' + c.toDataURL() + ')'); })();
 (() => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(tileCanvas[T.cobble], 0, 0); document.documentElement.style.setProperty('--cobble', 'url(' + c.toDataURL() + ')'); })();
-initTouch(); applySettings(); refreshTitle(); show('title');
+initTouch(); applySettings(); show('title');
 window.__invRef = inv; window.__game = { P, S, get state() { return state; }, set state(v) { state = v; }, play, startWorld, keys, setBlock, get, BL, chunks, lightAt, sched, settings, applySettings, streamChunks, mobs, drops, spawnMob, addItem, get inv() { return inv; }, get mode() { return mode; }, RECIPES, craft, openInventory, surfaceInfo, BIOME_NAMES, hurtPlayer, setTime: t => dayTime = t, containers, crops, circuit };
 frame();
 </script>
+<script src="js/menus.js"></script>
 </body>
 </html>
